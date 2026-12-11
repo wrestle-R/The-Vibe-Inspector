@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vibe Inspector</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <img src="assets/icon-48.png" width="32" height="32" alt="">
+    <h1>Vibe Inspector</h1>
+    <details class="about" id="about">
+      <summary aria-label="About this inspection">?</summary>
+      <div class="about-panel">
+        <strong>How Duncan decides</strong>
+        <p>Each design clue adds points to the vibe scale. Duncan looks for things like gradients, matching card grids, and familiar marketing copy.</p>
+        <p>The score is for fun. It cannot tell who built a page or whether they used AI.</p>
+        <p>The scan runs on this tab. Page content stays in your browser.</p>
+      </div>
+    </details>
+  </header>
+  <main>
+    <div class="target">
+      <span class="target-dot" aria-hidden="true"></span>
+      <span id="hostname">Finding the active tab…</span>
+    </div>
+    <section class="field" aria-labelledby="verdict">
+      <div class="field-copy">
+        <h2 id="verdict">By my oath, I’ll inspect it.</h2>
+        <p id="message">Send Duncan to look for vibe-coded design clichés on this page.</p>
+      </div>
+      <div class="portrait" aria-hidden="true"><img id="portrait" src="assets/duncan-ready.webp" alt=""></div>
+    </section>
+    <div id="report" hidden>
+      <section class="score-panel" aria-label="Vibe scale">
+        <div class="score-heading">
+          <label for="score">Vibe scale</label>
+          <span class="score-number"><strong id="points">0</strong><span> / 100</span></span>
+        </div>
+        <meter id="score" min="0" max="100" low="25" high="60" optimum="0" value="0">0 out of 100</meter>
+      </section>
+      <details class="clues" id="clues">
+        <summary><span id="clue-count">Design clues</span></summary>
+        <ul id="evidence"></ul>
+        <p id="empty" hidden>Duncan didn’t find any of the design patterns he checks for.</p>
+      </details>
+    </div>
+    <div class="actions">
+      <button class="primary" id="inspect" type="button" disabled>Inspect this page</button>
+      <button class="secondary" id="copy" type="button" hidden>Copy report</button>
+    </div>
+    <p class="sr-only" role="status" id="status"></p>
+    <p class="feedback" id="feedback" role="status" hidden></p>
+  </main>
+  <footer>Local scan <span aria-hidden="true">·</span> A verdict for fun</footer>
+</body>
+</html>

@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 root = Path(__file__).resolve().parents[1]
 source = root / 'extension'
 manifest = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
-destination = root / 'dist' / f"vibe-inspector-{manifest['version']}.zip"
+destination = root / 'dist' / f"trial-of-seven-vibes-{manifest['version']}.zip"
 destination.parent.mkdir(exist_ok=True)
 with ZipFile(destination, 'w', compression=ZIP_DEFLATED) as archive:
     for file in sorted(source.rglob('*')):

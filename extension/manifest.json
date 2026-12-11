@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "Vibe Inspector",
-  "version": "0.1.0",
-  "description": "Duncan inspects the current page for vibe-coded design clichés and delivers a verdict.",
+  "name": "Trial of Seven Vibes",
+  "version": "0.3.0",
+  "description": "I sent Sir Duncan and Nitpick to count design clich\u00e9s. They came back with a score and some opinions.",
   "permissions": [
     "activeTab",
     "scripting"
   ],
   "action": {
-    "default_title": "Vibe Inspector",
+    "default_title": "Trial of Seven Vibes",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "assets/icon-16.png",

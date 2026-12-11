@@ -1,0 +1,62 @@
+@font-face {
+  font-family: Atkinson;
+  src: url("atkinson.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Fraunces;
+  src: url("fraunces.woff2") format("woff2");
+  font-weight: 600 750;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --ground: oklch(0.208789 0.004235 264.4766);
+  --surface: #202123;
+  --ink: oklch(0.933826 0.002899 264.5415);
+  --muted: oklch(0.745774 0.011523 256.7092);
+  --line: oklch(0.350419 0.010259 253.9690);
+  --accent: oklch(0.726464 0.058072 240.5041);
+  --action: var(--accent);
+  --action-hover: color-mix(in oklch, var(--accent), white 15%);
+  --action-ink: oklch(0.252481 0.020643 251.6360);
+  --popup-width: 266px;
+  --sans: Atkinson, system-ui, sans-serif;
+  --serif: Fraunces, Georgia, serif;
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--ground);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+a { color: inherit; }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.primary {
+  background: var(--action);
+  border: 1px solid var(--action);
+  color: var(--action-ink);
+}
+
+.primary:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--action-hover);
+  border-color: var(--action-hover);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .primary { border-color: ButtonText; }
+}

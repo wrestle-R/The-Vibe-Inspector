@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trial of Seven Vibes · A Firefox add-on</title>
+  <meta name="description" content="I sent a knight to count design clichés. He came back with a score and some opinions.">
+  <meta name="theme-color" content="#18191b">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="trial-of-seven-vibes" content="landing">
+  <meta property="og:title" content="Trial of Seven Vibes">
+  <meta property="og:description" content="Sir Duncan the Critic takes a look at the page. Nitpick also has opinions.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="popup/assets/icon-48.png">
+  <link rel="stylesheet" href="popup/assets/theme.css">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="wordmark" href="./" aria-label="Trial of Seven Vibes home">
+      <img src="popup/assets/icon-48.png" width="36" height="36" alt="">
+      <span>Trial of Seven Vibes</span>
+    </a>
+    <button class="text-button guide" type="button" data-dialog="install">Install guide <span aria-hidden="true">↗</span></button>
+  </header>
+  <main id="main" class="hero wrap">
+    <div class="hero-copy">
+      <h1>I sent a knight.<br><em>He has notes.</em></h1>
+      <p>Sir Duncan the Critic looks for design clichés on the page you're on. His horse Nitpick has opinions.</p>
+      <div class="hero-actions">
+        <a class="primary button" href="trial-of-seven-vibes.zip" download>Download for Firefox <span aria-hidden="true">↓</span></a>
+        <button class="text-button" type="button" data-dialog="demo">Try a sample scan <span aria-hidden="true">↗</span></button>
+      </div>
+    </div>
+    <div class="hero-art">
+      <img src="popup/assets/duncan-joust-scene.webp" width="1068" height="1473" alt="Sir Duncan the Critic raises his lance on Nitpick, his armored horse.">
+    </div>
+  </main>
+  <footer class="site-footer wrap">
+    <span>For Firefox desktop</span>
+    <span>The scan stays in your browser.</span>
+  </footer>
+
+  <dialog id="install" aria-labelledby="install-title">
+    <div class="dialog-heading">
+      <h2 id="install-title">Install in Firefox</h2>
+      <form method="dialog"><button class="close-button" type="submit" aria-label="Close install guide" autofocus>×</button></form>
+    </div>
+    <p>I made this for Firefox. You can try the ZIP until you restart the browser.</p>
+    <ol>
+      <li>Download the add-on ZIP.</li>
+      <li>Open <code>about:debugging</code> in Firefox and choose <strong>This Firefox</strong>.</li>
+      <li>Choose <strong>Load Temporary Add-on</strong> and select the ZIP.</li>
+    </ol>
+    <a class="primary button" href="trial-of-seven-vibes.zip" download>Download the ZIP <span aria-hidden="true">↓</span></a>
+  </dialog>
+
+  <dialog id="demo" aria-labelledby="demo-title">
+    <div class="dialog-heading">
+      <h2 id="demo-title">Sample scan</h2>
+      <form method="dialog"><button class="close-button" type="submit" aria-label="Close sample scan" autofocus>×</button></form>
+    </div>
+    <iframe title="Trial of Seven Vibes sample popup" allow="clipboard-write"></iframe>
+  </dialog>
+</body>
+</html>

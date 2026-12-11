@@ -1,10 +1,11 @@
 {
-  "name": "vibe-inspector",
-  "version": "0.1.0",
+  "name": "trial-of-seven-vibes",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "build": "python3 scripts/package.py"
+    "build": "python3 scripts/package.py",
+    "build:site": "python3 scripts/build-site.py"
   }
 }

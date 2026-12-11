@@ -1,24 +1,16 @@
-# Vibe Inspector
+# The Vibe Inspector
 
-Duncan the knight inspects a webpage for vibe-coded design clichés. He spots patterns like gradients, frosted panels, matching card grids, and startup catchphrases. Then he gives the page a score, explains the clues, and delivers a roast.
+I sent a knight to inspect websites. He came back with a score and some opinions.
 
-![Duncan's verdict in the Firefox toolbar popup](docs/firefox-popup.png)
+- **Sir Duncan the Critic** looks at the layout, reads the copy, and gives the verdict.
+- **Nitpick** is his armored horse. He has questions about the gradients.
 
-## Try it in Firefox
+The Firefox add-on is **Trial of Seven Vibes**. Open **about:debugging** in Firefox, choose **This Firefox**, then **Load Temporary Add-on** and select [the manifest](extension/manifest.json).
 
-1. In Firefox desktop, open **This Firefox** at `about:debugging`.
-2. Choose **Load Temporary Add-on** and select [extension/manifest.json](extension/manifest.json). You can also select the ZIP made by the build command below.
-3. Open a website, find **Vibe Inspector** in the Extensions menu, and click **Inspect this page**. Open **Design clues** for the score breakdown, or click **Copy report**.
-
-Firefox removes a temporary add-on when it restarts. [Mozilla's temporary installation guide](https://www.extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
-
-The scan runs locally when you click. It samples the current page's visible design and short marketing text. The score is a joke based on common patterns and cannot establish whether AI built a page. Firefox blocks access to some protected pages.
-
-## Build and test
-
-Firefox desktop 140 or newer. The extension has no runtime dependencies.
+[Popup screenshot](docs/firefox-popup.png) · [Scoring test plan](docs/scoring-test-plan.md) · [Older pages tested](docs/pre-ai-results.md)
 
     node --test
-    python3 scripts/package.py
+    python3 scripts/build-site.py
+    python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site
 
-The build writes an unsigned ZIP to `dist/`. See [browser checks](docs/browser-checks.md) for native Firefox tests and screenshot generation. Duncan's generated character sheets are in [artwork/](artwork/README.md).
+Open the site at http://127.0.0.1:8000. The unsigned Firefox ZIP is in dist/. See [browser checks](docs/browser-checks.md) for the real toolbar tests.

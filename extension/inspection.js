@@ -23,18 +23,18 @@ export async function inspectTab(api, tab) {
   try {
     [injection] = await api.scripting.executeScript({ target: { tabId: tab.id }, func: collectPage });
   } catch {
-    throw new InspectionError('Try again to rescan this page. If Firefox still blocks access, open a regular website and reopen Vibe Inspector.');
+    throw new InspectionError('Try again. If Firefox still blocks it, open a website and reopen the popup.');
   }
 
   if (injection?.error || !injection?.result) {
-    throw new InspectionError('Duncan couldn’t read this page yet. Try again once it finishes loading.');
+    throw new InspectionError('Give the page a second to load, then try again.');
   }
   const page = injection.result;
   if (page.hostname !== hostname) {
-    throw new InspectionError('The tab changed during inspection. Reopen Vibe Inspector to scan the new page.');
+    throw new InspectionError('The tab changed while I was looking. Reopen the popup to scan the new page.');
   }
   if (!page.sampled) {
-    throw new InspectionError('There’s no visible page content to inspect yet. Try again after it loads.');
+    throw new InspectionError('I could not find anything to read. Try again after the page loads.');
   }
   return { hostname: page.hostname, report: judge(page) };
 }

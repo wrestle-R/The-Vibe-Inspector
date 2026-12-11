@@ -30,7 +30,7 @@ function makeClue({ label, count, detail, points }) {
   const weight = document.createElement('span');
   const description = document.createElement('p');
 
-  title.textContent = label + ' × ' + count;
+  title.textContent = label + '\u00a0×\u00a0' + count;
   weight.className = 'clue-points';
   weight.textContent = '+' + points + ' pts';
   description.textContent = detail;
@@ -48,6 +48,7 @@ function showReport({ hostname, report }) {
   ui.score.textContent = report.score + ' out of 100';
   ui['clue-count'].textContent = count === 1 ? '1 design clue' : count + ' design clues';
   ui.evidence.replaceChildren(...report.evidence.map(makeClue));
+  ui.clues.hidden = count === 0;
   ui.empty.hidden = count !== 0;
   ui['score-panel'].hidden = false;
   ui.report.hidden = false;
@@ -66,6 +67,7 @@ async function runInspection() {
   ui['score-panel'].hidden = true;
   ui.report.hidden = true;
   ui.copy.hidden = true;
+  ui.copy.textContent = 'Copy report';
   setFeedback('');
   showField('scanning', 'Duncan is on the case.', 'Looking for clues in the page’s design and copy.', 'scan');
 
@@ -88,7 +90,8 @@ async function copyReport() {
   const { hostname, report } = lastInspection;
   try {
     await navigator.clipboard.writeText(formatReport(hostname, report));
-    setFeedback('Report copied.');
+    ui.copy.textContent = 'Copied';
+    ui.status.textContent = 'Report copied.';
   } catch {
     setFeedback('Firefox blocked clipboard access. Try Copy report again.');
   }
@@ -109,11 +112,14 @@ async function init() {
   }
 
   ui.hostname.textContent = 'No website available';
-  showField('blocked', 'A page beyond my reach.', 'Open an ordinary website, then open Vibe Inspector again.', 'rest');
+  showField('blocked', 'A page beyond my reach.', 'Open a website in this tab, then reopen Vibe Inspector.', 'rest');
 }
 
 ui.inspect.addEventListener('click', runInspection);
 ui.copy.addEventListener('click', copyReport);
+ui.about.addEventListener('toggle', () => {
+  ui.about.querySelector('summary').setAttribute('aria-label', ui.about.open ? 'Close help' : 'About this inspection');
+});
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && ui.about.open) {
     event.preventDefault();

@@ -38,5 +38,5 @@ test('a changed or unreadable page returns a recoverable error', async () => {
   await assert.rejects(inspectTab(mockAPI(undefined), { id: 3, url: 'about:blank' }), InspectionError);
   await assert.rejects(inspectTab({
     scripting: { executeScript: async () => { throw new Error('missing permission'); } },
-  }, tab), /Firefox couldn’t let Duncan read/);
+  }, tab), /Try again to rescan this page/);
 });

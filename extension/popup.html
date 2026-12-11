@@ -11,16 +11,16 @@
   <header class="masthead">
     <img src="assets/icon-48.png" width="32" height="32" alt="">
     <h1>Vibe Inspector</h1>
-    <details class="about" id="about">
-      <summary aria-label="About this inspection">?</summary>
-      <div class="about-panel">
-        <strong>How Duncan decides</strong>
-        <p>Each design clue adds points to the vibe scale. Duncan looks for things like gradients, matching card grids, and familiar marketing copy.</p>
-        <p>The score is for fun. It cannot tell who built a page or whether they used AI.</p>
-        <p>The scan runs on this tab. Page content stays in your browser.</p>
-      </div>
-    </details>
   </header>
+  <details class="about" id="about">
+    <summary aria-label="About this inspection"><span class="help-open" aria-hidden="true">?</span><span class="help-close" aria-hidden="true">×</span></summary>
+    <div class="about-panel">
+      <strong>How Duncan decides</strong>
+      <p>Each design clue adds points to the vibe scale. Duncan looks for things like gradients, matching card grids, and familiar marketing copy.</p>
+      <p>The score is for fun. It cannot tell who built a page or whether they used AI.</p>
+      <p>The scan runs on this tab. Page content stays in your browser.</p>
+    </div>
+  </details>
   <main>
     <div class="target">
       <span class="target-dot" aria-hidden="true"></span>
@@ -40,16 +40,16 @@
       </div>
       <div class="portrait" aria-hidden="true"><img id="portrait" src="assets/duncan-ready.webp" alt=""></div>
     </section>
+    <div class="actions">
+      <button class="primary" id="inspect" type="button" disabled>Inspect this page</button>
+      <button class="secondary" id="copy" type="button" hidden>Copy report</button>
+    </div>
     <div id="report" hidden>
       <details class="clues" id="clues">
         <summary><span id="clue-count">Design clues</span></summary>
         <ul id="evidence"></ul>
-        <p id="empty" hidden>Duncan didn’t find any of the design patterns he checks for.</p>
       </details>
-    </div>
-    <div class="actions">
-      <button class="primary" id="inspect" type="button" disabled>Inspect this page</button>
-      <button class="secondary" id="copy" type="button" hidden>Copy report</button>
+      <p class="no-clues" id="empty" hidden>Duncan didn’t find any of the design patterns he checks for.</p>
     </div>
     <p class="sr-only" role="status" id="status"></p>
     <p class="feedback" id="feedback" role="status" hidden></p>

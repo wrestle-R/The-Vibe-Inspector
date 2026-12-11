@@ -48,12 +48,18 @@ try {
         if (mode === 'loading') await new Promise(() => {});
         if (mode === 'error' && runs === 1) throw new Error('Permission denied');
         const outcome = ['quiet', 'long'].includes(mode) ? quiet : loud;
+        if (mode === 'medium') {
+          return [{ result: { ...quiet, hostname, counts: { glass: 1, phrases: 1 } } }];
+        }
         return [{ result: { ...outcome, hostname } }];
       } },
     };
     Object.defineProperty(window, 'browser', { value: browser, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: {
-      writeText: async value => { window.__copied = value; },
+      writeText: async value => {
+        if (mode === 'clipboard-error') throw new Error('Clipboard unavailable');
+        window.__copied = value;
+      },
     } });
   }, { loud, quiet });
 
@@ -74,6 +80,7 @@ try {
   await screenshot('ready');
   await popup.locator('#about summary').click();
   await popup.getByText('How Duncan decides').waitFor();
+  await popup.locator('#about summary[aria-label="Close help"]').waitFor();
   await screenshot('help');
   await popup.keyboard.press('Escape');
   assert.equal(await popup.locator('#about').getAttribute('open'), null);
@@ -82,11 +89,14 @@ try {
   await popup.getByRole('button', { name: 'Inspect again' }).waitFor();
   await verify('#points', '100');
   await screenshot('result');
+  const actionsBefore = await popup.locator('.actions').boundingBox();
   await popup.locator('#clues summary').click();
+  assert.deepEqual(await popup.locator('.actions').boundingBox(), actionsBefore);
   assert.equal(await popup.locator('#evidence li').count(), 7);
   await screenshot('clues', false);
   await popup.getByRole('button', { name: 'Copy report' }).click();
-  await verify('#feedback', 'Report copied.');
+  await verify('#copy', 'Copied');
+  await verify('#status', 'Report copied.');
   assert.match(await popup.evaluate(() => window.__copied), /100\/100.*\n/);
   await screenshot('copied', false);
   await popup.getByRole('button', { name: 'Inspect again' }).click();
@@ -95,9 +105,21 @@ try {
   await open('quiet');
   await popup.getByRole('button', { name: 'Inspect this page' }).click();
   await verify('#points', '0');
-  await popup.locator('#clues summary').click();
+  assert.equal(await popup.locator('#clues').isVisible(), false);
   await popup.getByText('Duncan didn’t find any', { exact: false }).waitFor();
   await screenshot('quiet');
+
+  await open('medium');
+  await popup.getByRole('button', { name: 'Inspect this page' }).click();
+  await verify('#points', '35');
+  await screenshot('medium');
+
+  await open('clipboard-error');
+  await popup.getByRole('button', { name: 'Inspect this page' }).click();
+  await popup.getByRole('button', { name: 'Copy report' }).click();
+  await popup.locator('#feedback').waitFor();
+  await verify('#copy', 'Copy report');
+  await screenshot('clipboard-error');
 
   await open('loading');
   await popup.getByRole('button', { name: 'Inspect this page' }).click();
@@ -112,7 +134,7 @@ try {
   await verify('#points', '100');
 
   await open('blocked');
-  assert.equal(await popup.locator('#inspect').isDisabled(), true);
+  assert.equal(await popup.locator('#inspect').isVisible(), false);
   await screenshot('blocked');
 
   await popup.setViewportSize({ width: 280, height: 560 });
@@ -124,6 +146,31 @@ try {
   await verify('#points', '0');
   assert(await popup.evaluate(() => document.documentElement.scrollWidth <= 280));
   await screenshot('narrow', false);
+  await popup.keyboard.press('Shift+Tab');
+  assert.equal(await popup.evaluate(() => document.activeElement.parentElement.id), 'about');
+  await popup.keyboard.press('Enter');
+  await popup.locator('#about summary[aria-label="Close help"]').waitFor();
+  const panel = await popup.locator('.about-panel').boundingBox();
+  const masthead = await popup.locator('.masthead').boundingBox();
+  const main = await popup.locator('main').boundingBox();
+  assert(panel.y >= masthead.y + masthead.height + 9 && panel.y + panel.height <= main.y);
+  await screenshot('narrow-help', false);
+  await popup.keyboard.press('Escape');
+  await open('loud');
+  await popup.getByRole('button', { name: 'Inspect this page' }).click();
+  await popup.getByRole('button', { name: 'Copy report' }).focus();
+  await popup.keyboard.press('Tab');
+  assert.equal(await popup.evaluate(() => document.activeElement.parentElement.id), 'clues');
+  await popup.keyboard.press('Enter');
+  assert.equal(await popup.locator('#evidence li:visible').count(), 7);
+  const scoreAlignment = await popup.evaluate(() => {
+    const label = document.querySelector('.score-heading label').getBoundingClientRect();
+    const total = document.querySelector('.score-number').getBoundingClientRect();
+    return label.right < total.left && label.top < total.bottom && total.top < label.bottom;
+  });
+  assert(scoreAlignment);
+  assert(await popup.evaluate(() => document.documentElement.scrollWidth <= 280));
+  await screenshot('narrow-clues', false);
 
   assert.deepEqual(errors, []);
   assert(requests.every(url => url.startsWith(base + '/')));

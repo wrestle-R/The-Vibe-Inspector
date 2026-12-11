@@ -23,7 +23,7 @@ export async function inspectTab(api, tab) {
   try {
     [injection] = await api.scripting.executeScript({ target: { tabId: tab.id }, func: collectPage });
   } catch {
-    throw new InspectionError('Firefox couldn’t let Duncan read this page. Try an ordinary website, or reopen Vibe Inspector if you just switched pages.');
+    throw new InspectionError('Try again to rescan this page. If Firefox still blocks access, open a regular website and reopen Vibe Inspector.');
   }
 
   if (injection?.error || !injection?.result) {

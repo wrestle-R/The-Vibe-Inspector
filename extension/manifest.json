@@ -3,18 +3,35 @@
   "name": "Vibe Inspector",
   "version": "0.1.0",
   "description": "Duncan inspects the current page for vibe-coded design clichés and delivers a verdict.",
-  "permissions": ["activeTab", "scripting"],
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
   "action": {
     "default_title": "Vibe Inspector",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "assets/icon-16.png",
+      "32": "assets/icon-32.png",
+      "48": "assets/icon-48.png",
+      "96": "assets/icon-96.png"
+    }
   },
   "browser_specific_settings": {
     "gecko": {
       "id": "vibe-inspector@vibe-inspector.local",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
-        "required": ["none"]
+        "required": [
+          "none"
+        ]
       }
     }
+  },
+  "icons": {
+    "16": "assets/icon-16.png",
+    "32": "assets/icon-32.png",
+    "48": "assets/icon-48.png",
+    "96": "assets/icon-96.png"
   }
 }

@@ -3,57 +3,59 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vibe Inspector</title>
+  <title>Trial of Seven Vibes</title>
+  <link rel="stylesheet" href="assets/theme.css">
   <link rel="stylesheet" href="popup.css">
   <script type="module" src="popup.js"></script>
 </head>
 <body>
   <header class="masthead">
-    <img src="assets/icon-48.png" width="32" height="32" alt="">
-    <h1>Vibe Inspector</h1>
+    <img src="assets/icon-48.png" width="23" height="23" alt="">
+    <h1>Trial of Seven Vibes</h1>
   </header>
   <details class="about" id="about">
     <summary aria-label="About this inspection"><span class="help-open" aria-hidden="true">?</span><span class="help-close" aria-hidden="true">×</span></summary>
     <div class="about-panel">
       <strong>How Duncan decides</strong>
-      <p>Each design clue adds points to the vibe scale. Duncan looks for things like gradients, matching card grids, and familiar marketing copy.</p>
-      <p>The score is for fun. It cannot tell who built a page or whether they used AI.</p>
-      <p>The scan runs on this tab. Page content stays in your browser.</p>
+      <p>I look at the layout and the copy. A few round buttons don't tell me much. When the usual lines and the usual layout show up together, I have more to go on.</p>
+      <p>I can count what's on the page. I can't tell who built it. The scan stays in this tab.</p>
     </div>
   </details>
   <main>
-    <div class="target">
-      <span class="target-dot" aria-hidden="true"></span>
-      <span id="hostname">Finding the active tab…</span>
-    </div>
-    <section class="field" aria-labelledby="verdict">
-      <div class="field-copy">
-        <h2 id="verdict">By my oath, I’ll inspect it.</h2>
-        <section class="score-panel" id="score-panel" hidden aria-label="Vibe scale">
-          <div class="score-heading">
-            <label for="score">Vibe scale</label>
-            <span class="score-number"><strong id="points">0</strong><span> / 100</span></span>
-          </div>
-          <meter id="score" min="0" max="100" low="25" high="60" optimum="0" value="0">0 out of 100</meter>
-        </section>
-        <p id="message">Send Duncan to spot design clichés on this page.</p>
-      </div>
-      <div class="portrait" aria-hidden="true"><img id="portrait" src="assets/duncan-ready.webp" alt=""></div>
-    </section>
+    <p class="target" id="hostname">Finding the tab…</p>
     <div class="actions">
       <button class="primary" id="inspect" type="button" disabled>Inspect this page</button>
       <button class="secondary" id="copy" type="button" hidden>Copy report</button>
     </div>
+    <section class="field" aria-labelledby="verdict">
+      <div class="field-copy">
+        <div class="score-panel" id="score-panel" hidden>
+          <p class="score-label">Vibe score</p>
+          <p class="score-number"><strong id="points">0</strong><span>%</span></p>
+        </div>
+        <h2 id="verdict">Shall I have a look?</h2>
+        <p id="message">Nitpick is coming too. He insisted.</p>
+      </div>
+      <div class="portrait" aria-hidden="true"><img id="portrait" src="assets/duncan-ready-scene.webp" alt=""></div>
+    </section>
     <div id="report" hidden>
       <details class="clues" id="clues">
         <summary><span id="clue-count">Design clues</span></summary>
         <ul id="evidence"></ul>
+        <p class="clue-note" id="clue-note" hidden></p>
       </details>
-      <p class="no-clues" id="empty" hidden>Duncan didn’t find any of the design patterns he checks for.</p>
+      <p class="no-clues" id="empty" hidden>I didn't find any of the seven clues.</p>
     </div>
     <p class="sr-only" role="status" id="status"></p>
     <p class="feedback" id="feedback" role="status" hidden></p>
   </main>
-  <footer>Local scan <span aria-hidden="true">·</span> A verdict for fun</footer>
+  <footer>
+    <span>Local scan</span>
+    <label class="mascot-setting">
+      Show Duncan
+      <input id="mascot" type="checkbox" role="switch" checked>
+      <span class="switch-track" aria-hidden="true"></span>
+    </label>
+  </footer>
 </body>
 </html>

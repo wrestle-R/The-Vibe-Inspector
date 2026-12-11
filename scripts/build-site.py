@@ -23,7 +23,7 @@ with TemporaryDirectory(dir=destination.parent) as temporary:
     extension = root / 'extension'
     for name in ('popup-view.js', 'popup.css', 'inspection.js', 'verdict.js', 'roasts.js', 'collect.js',
                  'rig.js', 'rig.css', 'rig-gaits.css', 'rig-jump.css',
-                 'rig-art.js', 'companion.js'):
+                 'rig-art.js', 'costume-art.js', 'companion.js'):
         copy2(extension / name, popup / name)
     copytree(extension / 'assets', popup / 'assets')
     copy2(root / 'site' / 'sample.js', popup / 'sample.js')

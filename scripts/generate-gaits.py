@@ -53,8 +53,8 @@ def travel(time, offset, stance, stride, lift, lift_curve=1.55):
 
 
 MOTION_LEGS = (
-    ('left', (48, 220), (49, 268), (44, 346), 0, (-14, 31), (41, 31)),
-    ('right', (86, 223), (87, 265), (85, 346), .5, (-13, 31), (47, 31)),
+    ('left', (48, 220), (49, 268), (44, 346), 0, (-10, 31), (32, 31)),
+    ('right', (86, 223), (87, 265), (85, 346), .5, (-10, 31), (32, 31)),
 )
 
 
@@ -75,7 +75,11 @@ def smooth_step(time, start, end):
 
 
 def knight_pose(x, y, feet, torso, head):
-    frame = {'body': (x, y, 0), 'torso': torso, 'head': head}
+    # The lower garment follows the belt while swinging less than the chest.
+    # Its long hem stays over the knees through crouch, stride and landing.
+    lean = radians(torso)
+    frame = {'body': (x, y, 0), 'torso': torso, 'head': head,
+             'skirt': (43 * sin(lean), 43 * (1 - cos(lean)), torso * .25)}
     for (side, hip, knee, ankle, *_), (foot_x, foot_y, foot_angle) in zip(MOTION_LEGS, feet):
         target = (foot_x - x, foot_y - y)
         thigh, shin = (0, 0) if dist(ankle, target) < .001 else reach(hip, knee, ankle, target, 1)
@@ -208,36 +212,50 @@ def strolling(time):
 
 
 def jumping(time):
-    launch, contact = .31, .75
-    # The pelvis travels back in the load, the shoulders travel forward,
-    # and the heel comes off the ground late in the extension.
-    x = curve(time, (0, 0), (.20, -14), (launch, 1), (contact, 8), (.92, 1), (1, 0))
+    # A small, symmetric hop for the arms-folded pose: load, extend, a short
+    # ballistic flight, then absorb the landing without a kick or leg scissor.
+    launch, contact = .30, .69
+    flight = contact - launch
+    launch_speed = (11 - 4 * 36) / flight
+    landing_speed = (11 + 4 * 36) / flight
+
+    def absorb(t, start, end, a, b, va, vb):
+        span = end - start
+        u = max(0, min(1, (t - start) / span))
+        return ((2 * u ** 3 - 3 * u ** 2 + 1) * a
+                + (u ** 3 - 2 * u ** 2 + u) * span * va
+                + (-2 * u ** 3 + 3 * u ** 2) * b
+                + (u ** 3 - u ** 2) * span * vb)
+    x = curve(time, (0, 0), (.18, -8), (launch, 0), (contact, 2), (.90, 0), (1, 0))
     if time < launch:
-        drift = 0
-        height = 0
-        y = curve(time, (0, 0), (.17, 23), (.225, 19), (.275, 0), (launch, -20))
+        drift, height = 0, 0
+        # Enter the airborne arc with the upward velocity already developed
+        # during push-off; do not stop at the last grounded keyframe.
+        y = (curve(time, (0, 0), (.16, 15)) if time < .16 else
+             absorb(time, .16, launch, 15, -8, 0, launch_speed))
     elif time <= contact:
         progress = (time - launch) / (contact - launch)
         drift = 4 * progress * (1 - progress)
-        height = 49 * drift
-        x = 1 + 7 * progress
-        y = -20 + 23 * progress - height
+        height = 36 * drift
+        x = 2 * progress
+        y = -8 + 11 * progress - height
     else:
-        drift = 0
-        height = 0
-        y = curve(time, (contact, 3), (.80, 23), (.87, 16), (1, 0))
+        drift, height = 0, 0
+        # The body keeps descending after foot contact, then the knees absorb
+        # that velocity before the character rises back to standing.
+        y = (absorb(time, contact, .765, 3, 18, landing_speed, 0) if time < .765 else
+             curve(time, (.765, 18), (.86, 10), (1, 0)))
 
-    roll = curve(time, (0, 0), (.24, 0), (launch, 26), (.40, 23), (.56, 5),
-                 (contact, 11), (.79, 0), (1, 0))
+    roll = curve(time, (0, 0), (.24, 0), (launch, 18), (.38, 13), (.51, 0),
+                 (contact, 4), (.735, 0), (1, 0))
     feet = []
     for i, leg in enumerate(MOTION_LEGS):
-        pull = curve(time, (launch, 0), (.42, -15), (.57, 1), (contact, 0))
-        lift = height + (16 + 4 * i) * drift
-        feet.append(ankle_target(leg, pull + (4 - 8 * i) * drift, lift, roll))
+        pull = curve(time, (launch, 0), (.42, -3), (.52, 0), (contact, 0))
+        lift = height + (6 + 2 * i) * drift
+        feet.append(ankle_target(leg, pull + (1 - 2 * i) * drift, lift, roll))
 
-    torso = curve(time, (0, 0), (.19, 24), (launch, -4), (.51, 2), (contact, 8), (.82, 22), (1, 0))
-    head = -torso * .58
-    return locomotion_pose(x, y, feet, torso, head)
+    torso = curve(time, (0, 0), (.17, 16), (launch, -2), (.46, 0), (contact, 5), (.76, 14), (1, 0))
+    return locomotion_pose(x, y, feet, torso, -torso * .58)
 
 
 def galloping(time, stride_length=56, lift_scale=1):

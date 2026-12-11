@@ -133,7 +133,7 @@
 .duncan-rig [data-part$="-sleeve-fill"] { background: #777069; }
 .duncan-rig:is([data-pose="walker"], [data-pose="jumper"], [data-pose="guard"]) [data-part="left-boot"] { --pivot: 44px 346px; }
 .duncan-rig:is([data-pose="walker"], [data-pose="jumper"], [data-pose="guard"]) [data-part="right-boot"] { --pivot: 85px 346px; }
-.duncan-rig:is([data-pose="walker"], [data-pose="jumper"]) :is([data-part="left-cuff"], [data-part="left-boot"]) > .rig-paint {
+.duncan-rig[data-pose="knight"] :is([data-part="left-cuff"], [data-part="left-boot"]) > .rig-paint {
   transform: scaleX(-1);
   transform-origin: 44px 346px;
 }
@@ -278,7 +278,7 @@
 .duncan-rig [data-part="near-hand"] { --pivot: 31px 159px; }
 .duncan-rig [data-part="far-hand"] { --pivot: 123px 161px; }
 .duncan-rig [data-part="folded-gloves"] {
-  clip-path: path("M30 111H68V144H30ZM94 119H114V144H94Z");
+  clip-path: path("M31 124Q33 117 42 115Q49 114 56 120L66 129L59 133L53 135L44 139L38 138L35 135Q31 133 32 129ZM92 121Q102 122 105 133L104 137L94 137Q96 130 92 126Z");
 }
 .duncan-rig [data-part="lance-glove"] {
   clip-path: path("M92 78H126V113H92Z");
@@ -305,3 +305,30 @@
     content: none;
   }
 }
+
+/* Woven mail rings stay inside the sleeves and hem; all clothing moves with
+   the folded-arm torso rather than introducing separate arm joints. */
+.duncan-rig :is([data-part="mail"], [data-part="lance-mail"], [data-part="mail-hem"]) {
+  background-image: radial-gradient(ellipse 1.65px 1.2px at 2px 1.4px, transparent 40%, #a5aa9e 48%, #a5aa9e 62%, transparent 74%),
+    radial-gradient(ellipse 1.65px 1.2px at 2px 1.4px, transparent 40%, #a5aa9e 48%, #a5aa9e 62%, transparent 74%);
+  background-size: 4.4px 3.5px;
+  background-position: 0 0, 2.2px 1.75px;
+  opacity: .43;
+}
+.duncan-rig [data-part="mail"] {
+  clip-path: path("M27 92L36 91L33 112L26 131L19 138L19 118Q20 100 27 92ZM95 94L101 98L109 121L102 123L94 105ZM33 135L40 135L47 140L48 151Q41 156 36 151L32 143ZM109 134L113 134L118 147Q119 153 113 154L109 152Z");
+}
+.duncan-rig [data-part="lance-mail"] {
+  clip-path: path("M127 119Q134 118 141 125L142 129Q136 136 130 133L123 128Z");
+}
+.duncan-rig [data-part="rider-costume"] {
+  clip-path: path(evenodd, "M125 113H212V194H125ZM162 126L199 125L222 134L243 150L238 199L216 229L177 250L164 239L146 209L145 166L152 138Z");
+}
+
+.duncan-rig [data-part="upper-clothes"] { clip-path: inset(0 0 201px); }
+.duncan-rig [data-part="skirt"] { --pivot: 64px 171px; }
+.duncan-rig [data-part="mail-hem"] {
+  clip-path: path("M68 286L80 309L59 309ZM25 302Q45 313 68 311Q91 313 108 306L107 309Q88 315 68 313Q43 315 24 304Z");
+}
+/* The long mail and cloth replace exposed knee armor in this outfit. */
+.duncan-rig:is([data-pose="knight"], [data-pose="walker"], [data-pose="jumper"]) [data-part$="-knee"] { visibility: hidden; }

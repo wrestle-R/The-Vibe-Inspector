@@ -13,16 +13,16 @@ const recordPlayback = process.argv.includes('--record');
 
 const feetByMotion = {
   walk: [
-    ['left', [44, 346], 0, .62, -82, [-14, 31], [41, 31]],
-    ['right', [85, 346], .50, .62, -82, [-13, 31], [47, 31]],
+    ['left', [44, 346], 0, .62, -82, [-10, 31], [32, 31]],
+    ['right', [85, 346], .50, .62, -82, [-10, 31], [32, 31]],
   ],
   jump: [
-    ['left', [44, 346], 0, 1, 0, [-14, 31], [41, 31]],
-    ['right', [85, 346], 0, 1, 0, [-13, 31], [47, 31]],
+    ['left', [44, 346], 0, 1, 0, [-10, 31], [32, 31]],
+    ['right', [85, 346], 0, 1, 0, [-10, 31], [32, 31]],
   ],
   stroll: [
-    ['left', [44, 346], 0, 1, 0, [-14, 31], [41, 31], [[.30, .47, 20], [.71, .87, 50]]],
-    ['right', [85, 346], 0, 1, 0, [-13, 31], [47, 31], [[.10, .26, -15], [.51, .68, 50]]],
+    ['left', [44, 346], 0, 1, 0, [-10, 31], [32, 31], [[.30, .47, 20], [.71, .87, 50]]],
+    ['right', [85, 346], 0, 1, 0, [-10, 31], [32, 31], [[.10, .26, -15], [.51, .68, 50]]],
   ],
   gallop: [
     ['rear-far', [186, 371], .01, .20, 56],
@@ -86,7 +86,7 @@ async function sampleFootContacts(rig, feet, motion) {
         const [x, y] = probe.point;
         const phase = (time - probe.offset + 1) % 1;
         const foot = probe.chain.reduce(mapPoint, new DOMPoint(x, y));
-        if (motion === 'walk' || (motion === 'jump' && frame === 180)) {
+        if (motion === 'walk' || (motion === 'jump' && frame === 166)) {
           const shin = getComputedStyle(probe.chain[1]).transform;
           const angle = new DOMMatrix(shin === 'none' ? undefined : shin);
           const flex = Math.atan2(angle.b, angle.a) * 180 / Math.PI;
@@ -98,7 +98,7 @@ async function sampleFootContacts(rig, feet, motion) {
         lowestFoot = Math.min(lowestFoot, separation);
         const planted = probe.steps
           ? probe.steps.every(([start, end]) => time < start - .012 || time > end + .012)
-          : motion === 'jump' ? time <= .297 || time >= .766 : phase <= probe.stanceDuration - .015;
+          : motion === 'jump' ? time <= .287 || time >= .71 : phase <= probe.stanceDuration - .015;
         if (planted) {
           const toe = probe.chain.reduce(mapPoint, new DOMPoint(x + 10, y));
           const landed = probe.steps?.findLast(([, end]) => time >= end);
@@ -146,7 +146,7 @@ async function sampleFootContacts(rig, feet, motion) {
       assert(reading.touchdownFlex > 10, name + ' is still flexed at touchdown');
     }
   }
-  if (motion === 'jump') assert(air > 58, 'both soles clear the ground: ' + air);
+  if (motion === 'jump') assert(air > 35, 'both soles clear the ground: ' + air);
   if (motion === 'gallop') assert(air > 11, 'all four hooves lift clear of the ground: ' + air);
   if (motion === 'walk' || motion === 'stroll') assert(air < 2, motion + ' keeps a foot down: ' + air);
   if (motion === 'walk') {
@@ -161,7 +161,7 @@ async function sampleFoldedArms(rig, motion) {
   const result = await rig.evaluate(element => {
     const reference = document.querySelector('#knight [data-part="torso"]');
     const torso = element.querySelector('[data-part="torso"]');
-    const paints = part => [...part.querySelectorAll(':scope > .rig-paint')].map(paint => paint.getAttribute('style'));
+    const paints = part => [...part.querySelectorAll(':scope > [data-part="upper-clothes"] > .rig-paint')].map(paint => paint.getAttribute('style'));
     const sameDrawing = JSON.stringify(paints(torso)) === JSON.stringify(paints(reference));
     const animations = element.getAnimations({ subtree: true });
     let folded = sameDrawing && !element.querySelector('[data-part="near-hand"], [data-part="far-hand"], [data-part="sword-upper"], [data-part="shield-upper"]');
@@ -171,10 +171,39 @@ async function sampleFoldedArms(rig, motion) {
       folded &&= gloves.parentElement === torso && getComputedStyle(gloves).transform === 'none'
         && gloves.getAnimations().length === 0;
     }
-    return folded;
+    const body = element.querySelector('.rig-body');
+    const skirt = element.querySelector('[data-part="skirt"]');
+    const skirtStyle = getComputedStyle(skirt);
+    const origin = skirtStyle.transformOrigin.split(' ').map(parseFloat);
+    const context = new OffscreenCanvas(1, 1).getContext('2d');
+    const masks = [...skirt.querySelectorAll(':scope > .rig-paint')].map(paint =>
+      new Path2D(paint.style.clipPath.match(/"(.*)"/)[1]));
+    function project(point, part) {
+      const style = getComputedStyle(part);
+      const [x, y] = style.transformOrigin.split(' ').map(parseFloat);
+      const matrix = new DOMMatrix(style.transform === 'none' ? undefined : style.transform);
+      const next = matrix.transformPoint(new DOMPoint(point.x - x, point.y - y));
+      return new DOMPoint(next.x + x, next.y + y);
+    }
+    let kneesCovered = true;
+    for (let frame = 0; frame < 120; frame++) {
+      for (const animation of animations) animation.currentTime = animation.effect.getTiming().duration * frame / 120;
+      const style = getComputedStyle(skirt);
+      const inverse = new DOMMatrix(style.transform === 'none' ? undefined : style.transform).inverse();
+      for (const [side, x, y] of [['left', 49, 268], ['right', 87, 265]]) {
+        let point = new DOMPoint(x, y);
+        for (let joint = element.querySelector('[data-part="' + side + '-knee"]'); joint !== body; joint = joint.parentElement) {
+          point = project(point, joint);
+        }
+        const local = inverse.transformPoint(new DOMPoint(point.x - origin[0], point.y - origin[1]));
+        kneesCovered &&= masks.some(mask => context.isPointInPath(mask, local.x + origin[0], local.y + origin[1], 'evenodd'));
+      }
+    }
+    return { folded, kneesCovered };
   });
-  assert(result, motion + ': original folded arms and gloves stay attached throughout the motion');
-  console.log(motion + ': arms remain folded through 12 sampled phases.');
+  assert(result.folded, motion + ': folded arms and gloves stay attached throughout the motion');
+  assert(result.kneesCovered, motion + ': the garment covers both knee centers throughout the motion');
+  console.log(motion + ': arms stay folded; the garment covers both knees in 120 sampled phases.');
   return result;
 }
 
@@ -271,7 +300,7 @@ try {
         const lance = motion === 'joust' ? matrix('[data-part="lance-arm"]') : root;
         return { advance: windup - root.e, y: root.f, angle: Math.atan2(lance.b, lance.a) };
       }, motion);
-      if (motion === 'jump') assert(peak.y < -50, 'Duncan leaves the ground');
+      if (motion === 'jump') assert(peak.y < -32, 'Duncan leaves the ground');
       else {
         assert(peak.advance > 18, 'Nitpick charges forward after the windup');
         assert(peak.angle < -.63, 'Duncan lowers the lance for the charge');
@@ -333,7 +362,7 @@ try {
     if (pose === 'walker' || pose === 'jumper') {
       assert.equal(await rig.locator('[data-part="left-boot"] > .rig-paint').first().evaluate(
         paint => getComputedStyle(paint).transform
-      ), 'matrix(-1, 0, 0, 1, 0, 0)');
+      ), 'none');
     }
     if (pose === 'mounted') {
       assert.equal(await rig.locator('[data-part="saddle"]').evaluate(

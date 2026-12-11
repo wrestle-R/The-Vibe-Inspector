@@ -23,7 +23,7 @@ Run `node scripts/verify-rig.mjs` with Playwright Firefox installed. It checks t
 
 The joint positions and secondary movements are in `extension/rig.css`. Foot contact timing and joint angles come from `scripts/generate-gaits.py`. To re-trace the source poses with Pillow and vtracer 1.0 installed, run `python3 scripts/trace-rig.py`.
 
-Duncan uses the original folded-arm torso for standing, walking, and jumping, with brown glove overlays that follow the torso. The rig check compares that drawing to the standing reference through twelve phases of each motion and rejects separate moving arm or hand joints. Sword-swing and shield-block actions are removed from the site, preview, and popup.
+Duncan uses a shared folded-arm torso for standing, walking, and jumping, with brown glove overlays that follow the torso. The rig check compares that drawing to the standing pose through twelve phases of each motion and rejects separate moving arm or hand joints. It also projects both knee centers against the actual garment paint paths in 120 phases per motion to check coverage. Sword-swing and shield-block actions are removed from the site, preview, and popup.
 
 The comparison has an in-place walk and the same four-step crossing used on the site. Check the latter against the floor as each boot takes weight, then check the jump at preparation, toe-off, and landing. The motion was authored against the walk and jump clips from [Carnegie Mellon](https://mocap.cs.cmu.edu/search.php?subjectnumber=16) and [Quaternius](https://quaternius.com/packs/universalanimationlibrary.html), with foot-contact ideas from [AnimStudio](https://github.com/Sheggyb/AnimStudio/blob/main/src/core/gait.js).
 
@@ -59,3 +59,9 @@ The historical corpus runs the packaged add-on on public pages in a fresh Firefo
     python3 scripts/verify-addon.py --legacy-corpus tests/fixtures/legacy-pages.json --quiet-verdict "Case dismissed"
 
 Use the optional --archive path to compare an earlier ZIP. See the [recorded run](pre-ai-results.md).
+
+## Eyes and clothing
+
+`extension/costume-art.js` contains Duncan’s gorget, chainmail sleeves and hem, worn olive tabard, and braided belt. CSS mail rings live in `extension/rig.css`. The long lower garment follows the belt with a smaller rotation than the chest, covering the knees through walking and jumping. The mounted rider uses a matching collar and mail. Both the on-foot eyes and the mounted visor slit come from the original artwork in `extension/rig-art.js`.
+
+The shoe paths in `costume-art.js` use compact lace-up leather uppers with separate steel ankle guards. Their heel/toe contact coordinates match `MOTION_LEGS` in `scripts/generate-gaits.py` and the rendered gait checks. The folded-arm hop uses a smaller flight arc and matches vertical body velocity at push-off and landing before easing back to standing.

@@ -1,13 +1,14 @@
 import { rigArt } from './rig-art.js';
+import { costumeArt, shoeArt } from './costume-art.js';
 
 const legs = [
-  ['right-thigh', [['right-shin', [['right-boot']]], ['right-knee']]],
-  ['left-thigh', [['left-shin', [['left-boot']]], ['left-knee']]],
+  ['right-thigh', [['right-shin', [['right-cuff'], ['right-boot']]], ['right-knee']]],
+  ['left-thigh', [['left-shin', [['left-cuff'], ['left-boot']]], ['left-knee']]],
 ];
 
 // Keep the original crossed arms and hands together with the torso. Only the
 // head and lower body articulate during standing, walking and jumping.
-const foldedBody = ['torso', [['folded-gloves'], ['head', [['jaw']]]]];
+const foldedBody = ['torso', [['upper-clothes'], ['mail'], ['folded-gloves'], ['head', [['jaw']]]]];
 const movingLeg = side => [
   side + '-thigh', [
     [side + '-shin', [[side + '-cuff'], [side + '-boot']]],
@@ -17,11 +18,12 @@ const movingLeg = side => [
 const locomotion = [
   ['far-step', [movingLeg('right')]],
   ['near-step', [movingLeg('left')]],
+  ['skirt', [['mail-hem']]],
   foldedBody,
 ];
 
 const layout = {
-  knight: [...legs, foldedBody],
+  knight: [...legs, ['skirt', [['mail-hem']]], foldedBody],
   jumper: locomotion,
   walker: locomotion,
   mounted: [
@@ -32,7 +34,7 @@ const layout = {
     ['rear-near-thigh', [['rear-near-shin', [['rear-near-hoof']]]]],
     ['saddle'],
     ['muzzle', [['nitpick-eyes']]],
-    ['rider', [['visor', [['visor-eyes']]], ['lance-arm', [['lance-glove']]], ['lance-pauldron']]],
+    ['rider', [['rider-costume'], ['visor', [['visor-eyes']]], ['lance-arm', [['lance-glove']]], ['lance-pauldron', [['lance-mail']]]]],
   ],
 };
 
@@ -40,20 +42,18 @@ const layout = {
 function leatherPaint(paths) {
   return paths.flatMap(([color, path]) => {
     const [r, g, b] = color.slice(1).match(/../g).map(value => parseInt(value, 16));
-    if (r < 180 || g < 140 || r - g < 14 || g - b < 10) return [];
+    if (r < 180 || g < 140 || r - g < 14 || g - b < 10) return [[color, path]];
     return [[r > 225 ? '#9b7655' : '#654b37', path]];
   });
 }
 
-const knightArt = { ...rigArt.knight, 'folded-gloves': leatherPaint(rigArt.knight.torso) };
+const knightArt = { ...rigArt.knight, ...shoeArt, torso: [], 'upper-clothes': costumeArt.torso, skirt: costumeArt.skirt, 'mail-hem': [], mail: [], 'folded-gloves': leatherPaint(rigArt.knight.torso) };
 const movingArt = {
   ...knightArt,
   'far-step': [],
   'near-step': [],
-  'left-cuff': rigArt.knight['left-boot'],
-  'right-cuff': rigArt.knight['right-boot'],
 };
-const mountedArt = { ...rigArt.mounted, 'lance-glove': leatherPaint(rigArt.mounted['lance-arm']) };
+const mountedArt = { ...rigArt.mounted, 'rider-costume': costumeArt['rider-costume'], 'lance-pauldron': costumeArt['lance-pauldron'], 'lance-mail': [], 'lance-glove': leatherPaint(rigArt.mounted['lance-arm']) };
 
 export function duncanModel(pose, motion = 'idle') {
   const art = pose === 'mounted' ? mountedArt

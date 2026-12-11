@@ -11,7 +11,7 @@ POSES = {
     'scan': ('duncan-25/01-inspection.png', (402, 140, 819, 650)),
     'quiet': ('duncan-25/02-reactions.png', (423, 0, 730, 650)),
     'alert': ('duncan-25/01-inspection.png', (90, 650, 665, 1300)),
-    'joust': ('duncan-25/04-joust.png', (742, 485, 1253, 1005)),
+    'joust': ('duncan-25/04-joust.png', (742, 469, 1253, 1005)),
     'rest': ('duncan-25/02-reactions.png', (575, 740, 1080, 1300)),
 }
 
@@ -41,7 +41,7 @@ def main():
         pose.thumbnail((490, 490), Image.Resampling.LANCZOS)
         pose.save(OUT / f'duncan-{name}.webp', quality=91, method=6)
 
-    helmet = extract('duncan-25/02-reactions.png', (835, 0, 965, 143))
+    helmet = extract('duncan-25/02-reactions.png', (891, 26, 999, 153))
     for size in (16, 32, 48, 96):
         canvas = Image.new('RGBA', (size, size))
         shield = ImageDraw.Draw(canvas)

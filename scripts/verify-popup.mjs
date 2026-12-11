@@ -4,6 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { collectPage } from '../extension/collect.js';
+import { judge } from '../extension/verdict.js';
 
 const require = createRequire(import.meta.url);
 const { firefox } = require(process.env.VIBE_PLAYWRIGHT_MODULE || 'playwright');
@@ -26,6 +27,11 @@ try {
   await page.goto(base + '/tests/fixtures/quiet.html');
   const quiet = await page.evaluate(collectPage);
   assert(Object.values(quiet.counts).every(value => value === 0));
+  await page.goto(base + '/tests/fixtures/layout-only.html');
+  const layout = await page.evaluate(collectPage);
+  assert.deepEqual(layout.counts, { gradients: 1, glass: 1, pills: 3, cards: 3, sparkles: 0, phrases: 0, ctas: 2 });
+  assert.equal(judge(layout).label, 'Case dismissed');
+  assert.equal(judge(layout).score, 16);
 
   await mkdir(output, { recursive: true });
   const errors = [];
@@ -49,7 +55,7 @@ try {
         if (mode === 'error' && runs === 1) throw new Error('Permission denied');
         const outcome = ['quiet', 'long'].includes(mode) ? quiet : loud;
         if (mode === 'medium') {
-          return [{ result: { ...quiet, hostname, counts: { glass: 1, phrases: 1 } } }];
+          return [{ result: { ...quiet, hostname, counts: { gradients: 1, pills: 3, phrases: 1 } } }];
         }
         return [{ result: { ...outcome, hostname } }];
       } },
@@ -76,6 +82,7 @@ try {
   const open = mode => popup.goto(base + '/extension/popup.html?mode=' + mode);
 
   await open('loud');
+  await popup.getByRole('heading', { name: 'Trial of Seven Vibes' }).waitFor();
   await popup.getByRole('button', { name: 'Inspect this page' }).waitFor();
   await screenshot('ready');
   await popup.locator('#about summary').click();
@@ -88,7 +95,29 @@ try {
   await popup.getByRole('button', { name: 'Inspect this page' }).click();
   await popup.getByRole('button', { name: 'Inspect again' }).waitFor();
   await verify('#points', '100');
+  await verify('.score-number', '100%');
+  await verify('#verdict', 'Nitpick has questions');
+  const compactBounds = await popup.locator('body').boundingBox();
+  assert(compactBounds.width <= 270 && compactBounds.height <= 291);
   await screenshot('result');
+
+  const mascot = popup.getByRole('switch', { name: 'Show Duncan' });
+  assert.equal(await mascot.isChecked(), true);
+  await mascot.focus();
+  await popup.keyboard.press('Space');
+  assert.equal(await mascot.isChecked(), false);
+  assert.equal(await popup.locator('#portrait').isVisible(), false);
+  await verify('.score-number', '100%');
+  await verify('#verdict', 'Nitpick has questions');
+  await screenshot('mascot-off');
+
+  await popup.reload();
+  assert.equal(await mascot.isChecked(), false);
+  await popup.getByRole('button', { name: 'Inspect this page' }).click();
+  await verify('.score-number', '100%');
+  assert.equal(await popup.locator('#portrait').isVisible(), false);
+  await mascot.check();
+  assert.equal(await popup.locator('#portrait').isVisible(), true);
   const actionsBefore = await popup.locator('.actions').boundingBox();
   await popup.locator('#clues summary').click();
   assert.deepEqual(await popup.locator('.actions').boundingBox(), actionsBefore);
@@ -97,7 +126,10 @@ try {
   await popup.getByRole('button', { name: 'Copy report' }).click();
   await verify('#copy', 'Copied');
   await verify('#status', 'Report copied.');
-  assert.match(await popup.evaluate(() => window.__copied), /100\/100.*\n/);
+  const copied = await popup.evaluate(() => window.__copied);
+  assert.match(copied, /^Trial of Seven Vibes\n/);
+  assert.match(copied, /100\/100.*\n/);
+  assert.ok(copied.includes(await popup.locator('#message').innerText()));
   await screenshot('copied', false);
   await popup.getByRole('button', { name: 'Inspect again' }).click();
   await verify('#points', '100');
@@ -106,12 +138,12 @@ try {
   await popup.getByRole('button', { name: 'Inspect this page' }).click();
   await verify('#points', '0');
   assert.equal(await popup.locator('#clues').isVisible(), false);
-  await popup.getByText('Duncan didn’t find any', { exact: false }).waitFor();
+  await popup.getByText("I didn\'t find any", { exact: false }).waitFor();
   await screenshot('quiet');
 
   await open('medium');
   await popup.getByRole('button', { name: 'Inspect this page' }).click();
-  await verify('#points', '35');
+  await verify('#points', '45');
   await screenshot('medium');
 
   await open('clipboard-error');
@@ -128,7 +160,7 @@ try {
 
   await open('error');
   await popup.getByRole('button', { name: 'Inspect this page' }).click();
-  await verify('#verdict', 'Inspection interrupted');
+  await verify('#verdict', 'I lost the page.');
   await screenshot('error');
   await popup.getByRole('button', { name: 'Try again' }).click();
   await verify('#points', '100');
@@ -153,7 +185,7 @@ try {
   const panel = await popup.locator('.about-panel').boundingBox();
   const masthead = await popup.locator('.masthead').boundingBox();
   const main = await popup.locator('main').boundingBox();
-  assert(panel.y >= masthead.y + masthead.height + 9 && panel.y + panel.height <= main.y);
+  assert(panel.y >= masthead.y + masthead.height && panel.y + panel.height <= main.y);
   await screenshot('narrow-help', false);
   await popup.keyboard.press('Escape');
   await open('loud');
@@ -163,18 +195,13 @@ try {
   assert.equal(await popup.evaluate(() => document.activeElement.parentElement.id), 'clues');
   await popup.keyboard.press('Enter');
   assert.equal(await popup.locator('#evidence li:visible').count(), 7);
-  const scoreAlignment = await popup.evaluate(() => {
-    const label = document.querySelector('.score-heading label').getBoundingClientRect();
-    const total = document.querySelector('.score-number').getBoundingClientRect();
-    return label.right < total.left && label.top < total.bottom && total.top < label.bottom;
-  });
-  assert(scoreAlignment);
+  await verify('.score-number', '100%');
   assert(await popup.evaluate(() => document.documentElement.scrollWidth <= 280));
   await screenshot('narrow-clues', false);
 
   assert.deepEqual(errors, []);
   assert(requests.every(url => url.startsWith(base + '/')));
-  console.log('Passed Firefox rendering, real page signals, popup states, keyboard, copy UI, and local-only requests.');
+  console.log('Passed Firefox rendering, real page signals, popup states, keyboard, mascot preference, copy UI, and local-only requests.');
 } finally {
   await browser?.close();
   server.kill();

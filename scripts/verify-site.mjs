@@ -139,7 +139,7 @@ try {
 
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       for (const [label, motion, peak] of [
-        ['Walk', 'walk', .47], ['Jump', 'jump', .49], ['Joust', 'joust', .58],
+        ['Walk', 'stroll', .47], ['Jump', 'jump', .49], ['Joust', 'joust', .58],
         ['Swing sword', 'swing', .49], ['Block with shield', 'block', .49],
       ]) {
         if (motion === 'jump') {
@@ -211,6 +211,15 @@ try {
           if ([390, 641, 1440].includes(width)) {
             await page.screenshot({ path: output + '/' + engine + '-' + width + '-' + motion + '.png', fullPage: true });
           }
+        }
+        if (motion === 'stroll') {
+          await movingRig.evaluate(rig => rig.getAnimations({ subtree: true }).forEach(animation => animation.finish()));
+          const arrived = stage.locator('[data-motion="idle"][data-arrived]');
+          assert.equal(await arrived.locator('.rig-body').evaluate(body =>
+            new DOMMatrix(getComputedStyle(body).transform).e
+          ), 50, 'Duncan keeps his final position when the walk ends');
+          await actions.getByRole('button', { name: label }).press('Enter');
+          await movingRig.waitFor();
         }
       }
       assert.deepEqual(errors, []);

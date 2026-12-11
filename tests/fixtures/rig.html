@@ -32,6 +32,7 @@
   <nav aria-label="Animation">
     <button type="button" data-demo="idle" aria-pressed="true">Still poses</button>
     <button type="button" data-demo="walk" aria-pressed="false">Walk</button>
+    <button type="button" data-demo="stroll" aria-pressed="false">Walk across</button>
     <button type="button" data-demo="talk" aria-pressed="false">Talk</button>
     <button type="button" data-demo="gallop" aria-pressed="false">Gallop</button>
     <button type="button" data-demo="jump" aria-pressed="false">Jump</button>
@@ -105,10 +106,13 @@
     }
     for (const row of document.querySelectorAll('[data-row]')) {
       const pose = row.dataset.row;
-      const poseForMotion = { walk: 'walker', jump: 'jumper', gallop: 'mounted', joust: 'mounted', swing: 'guard', block: 'guard' };
+      const poseForMotion = { walk: 'walker', stroll: 'walker', jump: 'jumper', gallop: 'mounted', joust: 'mounted', swing: 'guard', block: 'guard' };
       const active = pose === (poseForMotion[motion] || 'knight');
       row.hidden = motion === 'idle' ? !['knight', 'mounted'].includes(pose) : !active;
-      row.querySelector('.duncan-rig').dataset.motion = active ? motion : 'idle';
+      const rig = row.querySelector('.duncan-rig');
+      rig.removeAttribute('data-arrived');
+      rig.toggleAttribute('data-loop', motion !== 'stroll');
+      rig.dataset.motion = active ? motion : 'idle';
     }
   });
 </script>

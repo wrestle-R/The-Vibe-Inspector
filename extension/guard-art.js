@@ -4,6 +4,9 @@ const steel = '#a5a29d';
 const light = '#c7c1b8';
 const shadow = '#655d57';
 const grip = '#725039';
+const glove = '#9b7655';
+const gloveShadow = '#654b37';
+const gloveLight = '#c39a6c';
 
 export const guardArt = {
   fighter: [],
@@ -35,14 +38,14 @@ export const guardArt = {
   ],
   'sword-hand': [
     [ink, 'M117 154Q124 151 131 155L136 164L131 174Q124 180 115 172L111 165Z'],
-    [shadow, 'M115 159Q120 154 129 156L133 163L128 172L119 173L114 168Z'],
-    [steel, 'M120 157Q126 155 130 159L127 164L118 166L116 163Z'],
-    [light, 'M120 158L125 157L128 159L123 161L118 162Z'],
+    [gloveShadow, 'M115 159Q120 154 129 156L133 163L128 172L119 173L114 168Z'],
+    [glove, 'M120 157Q126 155 130 159L127 164L118 166L116 163Z'],
+    [gloveLight, 'M120 158L125 157L128 159L123 161L118 162Z'],
   ],
   'sword-knuckles': [
     [ink, 'M118 159Q124 156 131 160L133 164L128 171L120 170L115 165Z'],
-    [steel, 'M117 162L121 159L127 159L131 163L127 169L120 168Z'],
-    [light, 'M119 161L123 160L128 162L126 164L120 163Z'],
+    [glove, 'M117 162L121 159L127 159L131 163L127 169L120 168Z'],
+    [gloveLight, 'M119 161L123 160L128 162L126 164L120 163Z'],
   ],
   sword: [
     [ink, 'M124 158L150 65L163 49L166 71L135 162L144 166L141 173L131 170L124 191L115 188L121 166L110 162L113 155Z'],

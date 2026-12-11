@@ -23,6 +23,10 @@ Run `node scripts/verify-rig.mjs` with Playwright Firefox installed. It checks t
 
 The joint positions and secondary movements are in `extension/rig.css`. Foot contact timing and joint angles come from `scripts/generate-gaits.py`. To re-trace the source poses with Pillow and vtracer 1.0 installed, run `python3 scripts/trace-rig.py`.
 
+The walking and jumping glove contours are traced separately from the hanging and open-palm drawings on `artwork/duncan-25/02-reactions.png`. Run `python3 scripts/trace-hands.py` with Pillow and vtracer 1.0 to regenerate `extension/hand-art.js`. Brown leather and darker cel shading match Duncan's boots and straps, and the gloves sit behind the existing cuff rims. The standing hands and lance grip use matching color overlays on their original contours. To check a hand-only revision against a saved self-contained rig preview, run `node scripts/verify-hand-isolation.mjs /path/to/before/preview.html /path/to/after/preview.html`. This compares the exact non-hand geometry and paint in 21 poses, checks rendered differences with the hands hidden, and probes both wrist joins in the 15 walking and jumping poses. A revision that also changes the sword glove or adds standing-hand overlays needs a baseline with those same intentional changes.
+
+The comparison has an in-place walk and the same four-step crossing used on the site. Check the latter against the floor as each boot takes weight, then check the jump at preparation, toe-off, and landing. The motion was authored against the walk and jump clips from [Carnegie Mellon](https://mocap.cs.cmu.edu/search.php?subjectnumber=16) and [Quaternius](https://quaternius.com/packs/universalanimationlibrary.html), with foot-contact ideas from [AnimStudio](https://github.com/Sheggyb/AnimStudio/blob/main/src/core/gait.js).
+
 ## Layout and state checks
 
 Install Playwright and its Firefox browser if they are not already available:

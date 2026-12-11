@@ -52,9 +52,9 @@ def travel(time, offset, stance, stride, lift, lift_curve=1.55):
     return stride * (.5 - ease), lift * clear, clear
 
 
-KNIGHT_LEGS = (
-    ('left', (48, 220), (49, 268), (44, 319), 0, (-17, 58), (43, 58)),
-    ('right', (86, 223), (87, 265), (86, 318), .5, (-14, 59), (48, 59)),
+MOTION_LEGS = (
+    ('left', (48, 220), (49, 268), (44, 346), 0, (-14, 31), (41, 31)),
+    ('right', (86, 223), (87, 265), (85, 346), .5, (-13, 31), (47, 31)),
 )
 
 
@@ -74,73 +74,259 @@ def smooth_step(time, start, end):
     return progress * progress * (3 - 2 * progress)
 
 
-def knight_pose(x, y, angle, feet, torso=0, head=0):
-    cx, cy = 68.5, 247
-    pitch = radians(angle)
-    frame = {'body': (x, y, angle), 'torso': torso, 'head': head}
-    for (side, hip, knee, ankle, *_), (foot_x, foot_y, foot_angle) in zip(KNIGHT_LEGS, feet):
-        local_x, local_y = turn((foot_x - x - cx, foot_y - y - cy), -pitch)
-        target = (local_x + cx, local_y + cy)
+def knight_pose(x, y, feet, torso, head):
+    frame = {'body': (x, y, 0), 'torso': torso, 'head': head}
+    for (side, hip, knee, ankle, *_), (foot_x, foot_y, foot_angle) in zip(MOTION_LEGS, feet):
+        target = (foot_x - x, foot_y - y)
         thigh, shin = (0, 0) if dist(ankle, target) < .001 else reach(hip, knee, ankle, target, 1)
         frame[f'{side}-thigh'] = thigh
         frame[f'{side}-shin'] = shin
         frame[f'{side}-knee'] = shin * .54
-        frame[f'{side}-boot'] = foot_angle - thigh - shin - angle
+        frame[f'{side}-boot'] = foot_angle - thigh - shin
     return frame
 
 
+def curve(time, *keys):
+    """Interpolate keyed poses without stopping at each in-between pose."""
+    def slope(index):
+        if index == 0 or index == len(keys) - 1:
+            return 0
+        p, a = keys[index - 1]
+        q, b = keys[index]
+        r, c = keys[index + 1]
+        before = (b - a) / (q - p)
+        after = (c - b) / (r - q)
+        return 2 * before * after / (before + after) if before * after > 0 else 0
+
+    for i, ((start, a), (stop, b)) in enumerate(zip(keys, keys[1:])):
+        if time <= stop:
+            span = stop - start
+            u = max(0, (time - start) / span)
+            u2, u3 = u * u, u * u * u
+            return ((2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * span * slope(i)
+                    + (-2 * u3 + 3 * u2) * b + (u3 - u2) * span * slope(i + 1))
+    return keys[-1][1]
+
+
+def ankle_target(leg, advance, elevation, roll):
+    _, _, _, ankle, _, heel, toe = leg
+    contact, rotated = max(
+        ((edge, turn(edge, radians(roll))) for edge in (heel, toe)),
+        key=lambda pair: pair[1][1],
+    )
+    return (ankle[0] + advance + contact[0] - rotated[0],
+            ankle[1] + contact[1] - rotated[1] - elevation,
+            roll)
+
+
+def hip_level(leg, foot, x, flex=0):
+    _, hip, knee, ankle, *_ = leg
+    upper = dist(hip, knee)
+    lower = dist(knee, ankle)
+    reach_squared = upper ** 2 + lower ** 2 + 2 * upper * lower * cos(radians(flex))
+    horizontal = foot[0] - x - hip[0]
+    return foot[1] - hip[1] - sqrt(max(0, reach_squared - horizontal ** 2))
+
+
+SLEEVE_JOINTS = {
+    'near': ('shield', (30, 96), (22, 134), (31, 159)),
+    'far': ('sword', (93, 92), (109, 131), (123, 161)),
+}
+
+
+def sleeve_paths(side, swing=0, bend=0):
+    _, shoulder, rest_elbow, rest_wrist = SLEEVE_JOINTS[side]
+    upper_length = dist(shoulder, rest_elbow)
+    lower_length = dist(rest_elbow, rest_wrist)
+    upper = turn(((rest_elbow[0] - shoulder[0]) / upper_length,
+                  (rest_elbow[1] - shoulder[1]) / upper_length), radians(swing))
+    lower = turn(((rest_wrist[0] - rest_elbow[0]) / lower_length,
+                  (rest_wrist[1] - rest_elbow[1]) / lower_length), radians(swing + bend))
+
+    def point(origin, direction, along, across):
+        x, y = direction
+        return origin[0] + along * x - across * y, origin[1] + along * y + across * x
+
+    elbow = point(shoulder, upper, upper_length, 0)
+    wrist = point(elbow, lower, lower_length, 0)
+    # Both edges pass through the elbow bisector with a shared tangent.
+    mid = (upper[0] + lower[0], upper[1] + lower[1])
+    length = hypot(*mid)
+    middle = (mid[0] / length, mid[1] / length)
+
+    def make_path(inset):
+        top = point(shoulder, upper, -10 + inset, 0)
+        tip = point(wrist, lower, 5 - inset, 0)
+
+        def edge(sign):
+            shoulder_width = sign * (11.5 - inset)
+            elbow_width = sign * (8.3 - inset)
+            cuff_width = sign * (6.4 - inset)
+            return (
+                point(top, upper, 0, shoulder_width * .76),
+                point(shoulder, upper, 0, shoulder_width),
+                point(shoulder, upper, 12, shoulder_width),
+                point(elbow, middle, -11, elbow_width),
+                point(elbow, middle, 0, elbow_width),
+                point(elbow, middle, 8, elbow_width),
+                point(wrist, lower, -8, cuff_width),
+                point(wrist, lower, 2, cuff_width),
+                point(tip, lower, 0, cuff_width * .7),
+            )
+
+        a, b = edge(1), edge(-1)
+        commands = (
+            ('M', (top,)), ('Q', a[:2]), ('C', a[2:5]), ('C', a[5:8]),
+            ('Q', (a[8], tip)), ('Q', (b[8], b[7])),
+            ('C', (b[6], b[5], b[4])), ('C', (b[3], b[2], b[1])),
+            ('Q', (b[0], top)),
+        )
+        data = ' '.join(command + ' ' + ' '.join(number(coord) for p in points for coord in p)
+                        for command, points in commands)
+        return f'path("{data} Z")'
+
+    return {f'{side}-sleeve': make_path(0), f'{side}-sleeve-fill': make_path(2.1)}
+
+
+def locomotion_pose(x, y, feet, torso, head, near_arm, far_arm):
+    y = max(y, *(hip_level(leg, foot, x) for leg, foot in zip(MOTION_LEGS, feet)))
+    frame = knight_pose(x, y, feet, torso, head)
+    frame.update({
+        'far-arm': torso,
+        'shield-upper': near_arm[0],
+        'shield-forearm': near_arm[1],
+        'near-hand': near_arm[2],
+        'sword-upper': far_arm[0],
+        'sword-forearm': far_arm[1],
+        'far-hand': far_arm[2],
+    })
+    return frame
+
+
+def walking_arms(phase, effort=1):
+    swing = effort * cos(phase)
+    follow = effort * cos(phase - .43)
+    wrist = effort * sin(phase - .72)
+    return (
+        (17 * swing - 2 * effort, 7 * follow - 11 * effort, -7 * wrist + 2 * effort),
+        (-14 * swing - effort, -7 * follow - 12 * effort, 6 * wrist + 2 * effort),
+    )
+
+
 def walking(time):
+    # Contact, weight acceptance, passing, and heel rise. Each leg shares the
+    # same timing, half a cycle apart, as in Quaternius's Walk_Loop reference.
     stance = .62
-    x = 2.3 * sin(2 * pi * time)
-    y = 1.0 + 1.7 * cos(4 * pi * (time - .065))
+    x = 1.5 * sin(4 * pi * (time - .02))
     feet = []
-    for side, hip, knee, ankle, offset, heel, toe in KNIGHT_LEGS:
+    support = []
+    for leg in MOTION_LEGS:
+        side, _, _, _, offset, *_ = leg
         phase = (time - offset) % 1
-        step, lift, _ = travel(time, offset, stance, -52, 12, 1.8)
-        # Heel contact, weight over the whole sole, and then a heel rise.
-        roll = (
-            -12 * (1 - smooth_step(phase, 0, .08))
-            + 16 * smooth_step(phase, .46, .63)
-            - 28 * smooth_step(phase, .645, .83)
-        )
-        # Roll around the sole's contact point so the heel and toe do not skate.
-        contact, rotated = max(
-            ((edge, turn(edge, radians(roll))) for edge in (heel, toe)),
-            key=lambda pair: pair[1][1],
-        )
-        foot = (ankle[0] + step + contact[0] - rotated[0],
-                ankle[1] + contact[1] - rotated[1] - lift, roll)
+        # The contact point moves with the floor. The ankle lifts and falls
+        # around it as the foot rolls between heel and forefoot.
+        if phase <= stance:
+            step = 82 * (.5 - phase / stance)
+            lift = 0
+        else:
+            u = (phase - stance) / (1 - stance)
+            # Match floor speed at toe-off and the next heel strike.
+            recover = u * u * (3 - 2 * u) - (1 - stance) / stance * u * (1 - u) * (1 - 2 * u)
+            step = 82 * (recover - .5)
+            lift = (11 if side == 'left' else 9) * sin(pi * u) ** 1.65
+        roll = curve(phase, (0, -15), (.10, 0), (.44, 0), (stance, 28 if side == 'left' else 23),
+                     (.68, 26 if side == 'left' else 18), (.79, 5), (.94, -11), (1, -15))
+        foot = ankle_target(leg, step, lift, roll)
         feet.append(foot)
-        if phase < stance:
-            # A shallow knee bend follows heel contact, then the hip rises back over that foot.
-            length = dist(hip, knee) + dist(knee, ankle) - .65
-            horizontal = foot[0] - x - hip[0]
-            support = foot[1] - hip[1] - sqrt(max(0, length ** 2 - horizontal ** 2))
-            y = smooth_max(y, support + 2.2 * pulse(phase, .01, .20), blend=1.8)
-    return knight_pose(x, y, 0, feet,
-                       torso=3.6 * sin(2 * pi * (time - .03)),
-                       head=-2.6 * sin(2 * pi * (time - .09)))
+        # The stance knee yields at weight acceptance, extends through
+        # midstance, then releases as the other heel meets the floor.
+        flex = curve(phase, (0, 8), (.105, 19), (.26, 8), (.40, 5),
+                     (.50, 17), (.62, 37), (.79, 58), (1, 8))
+        support.append((phase, hip_level(leg, foot, x, flex)))
+
+    (phase, lead), (_, trail) = sorted(support)
+    transfer = smooth_step(phase, .43, .5)
+    y = lead + (trail - lead) * transfer
+    torso = 3.0 + 1.8 * cos(4 * pi * (time - .08))
+    return locomotion_pose(x, y, feet, torso, -torso * .54, *walking_arms(2 * pi * (time - .035)))
+
+
+def strolling(time):
+    # A finite walk for the landing page. These are floor positions, so the
+    # planted boot stays put while the character travels across the stage.
+    x = curve(time, (0, -50), (.135, -45), (.26, -32), (.47, 0),
+              (.65, 28), (.79, 43), (.91, 50), (1, 50))
+    feet = []
+    for leg, steps in zip(MOTION_LEGS, [
+        ((.30, .47, 20), (.71, .87, 50)),
+        ((.10, .26, -15), (.51, .68, 50)),
+    ]):
+        position, lift, roll = -50, 0, 0
+        for start, end, target in steps:
+            if time < start - .04:
+                break
+            if time >= end + .055:
+                position = target
+                continue
+            if time < start:
+                roll = 21 * smooth_step(time, start - .04, start)
+            elif time < end:
+                u = (time - start) / (end - start)
+                position += (target - position) * smooth_step(u, 0, 1)
+                lift = 11 * sin(pi * u) ** 1.6
+                roll = curve(u, (0, 21), (.28, 16), (.65, -2), (1, -13))
+            else:
+                position = target
+                roll = -13 * (1 - smooth_step(time, end, end + .055))
+            break
+        feet.append(ankle_target(leg, position, lift, roll))
+
+    weight = smooth_step(time, .03, .14) * (1 - smooth_step(time, .87, 1))
+    phase = 2 * pi * (time - .26) / .42 + pi
+    torso = (3 + 1.2 * sin(4 * pi * time / .42)) * weight
+    y = weight * (2 + 1.7 * cos(4 * pi * (time - .06) / .42))
+    return locomotion_pose(x, y, feet, torso, -torso * .55, *walking_arms(phase, weight))
 
 
 def jumping(time):
-    load = pulse(time, .00, .245)
-    # Begin loading the knee before sole contact, then absorb the landing.
-    impact = pulse(time, .698, 1)
-    progress = max(0, min(1, (time - .205) / .55))
-    flight = 4 * progress * (1 - progress)
-    tuck = sin(pi * progress) ** 1.55
-    height = 57 * flight
-    toes = 15 * pulse(time, .205, .39) + 12 * pulse(time, .53, .755)
+    launch, contact = .31, .75
+    # The pelvis travels back in the load, the shoulders travel forward,
+    # and the heel comes off the ground late in the extension.
+    x = curve(time, (0, 0), (.20, -14), (launch, 1), (contact, 8), (.92, 1), (1, 0))
+    if time < launch:
+        drift = 0
+        height = 0
+        y = curve(time, (0, 0), (.17, 23), (.225, 19), (.275, 0), (launch, -20))
+    elif time <= contact:
+        progress = (time - launch) / (contact - launch)
+        drift = 4 * progress * (1 - progress)
+        height = 49 * drift
+        x = 1 + 7 * progress
+        y = -20 + 23 * progress - height
+    else:
+        drift = 0
+        height = 0
+        y = curve(time, (contact, 3), (.80, 23), (.87, 16), (1, 0))
+
+    roll = curve(time, (0, 0), (.24, 0), (launch, 26), (.40, 23), (.56, 5),
+                 (contact, 11), (.79, 0), (1, 0))
     feet = []
-    for index, (_, _, _, ankle, *_unused) in enumerate(KNIGHT_LEGS):
-        # The rebound is driven by the hips; the boots stay fixed until takeoff.
-        advance = (-5, -3)[index] * tuck
-        lifted = (10, 15)[index] * tuck
-        feet.append((ankle[0] + advance, ankle[1] - height - lifted, toes))
-    return knight_pose(
-        4 * flight, 12 * load - height + 16 * impact, 2 * load - 3 * flight + 3 * impact, feet,
-        torso=8 * load - 2 * flight + 8 * impact, head=-4 * load - 2 * flight - 4 * impact,
-    )
+    for i, leg in enumerate(MOTION_LEGS):
+        pull = curve(time, (launch, 0), (.42, -15), (.57, 1), (contact, 0))
+        lift = height + (16 + 4 * i) * drift
+        feet.append(ankle_target(leg, pull + (4 - 8 * i) * drift, lift, roll))
+
+    torso = curve(time, (0, 0), (.19, 24), (launch, -4), (.51, 2), (contact, 8), (.82, 22), (1, 0))
+    head = -torso * .58
+    arm = curve(time, (0, 0), (.17, 30), (.255, -9), (.39, -73), (.52, -48),
+                (.69, -13), (.81, 13), (1, 0))
+    elbow = curve(time, (0, 0), (.19, -6), (.36, -23), (.52, -11), (.80, -14), (1, 0))
+    # The far shoulder has a smaller projected backswing in the three-quarter view.
+    far = curve(time, (0, 0), (.16, 13), (.24, -6), (.38, -57), (.51, -43),
+                (contact, -12), (.84, -13), (1, 0))
+    far_elbow = curve(time, (0, 0), (.19, -9), (.32, -20), (.44, -13), (.78, -16), (1, 0))
+    wrist = curve(time, (0, 0), (.17, 7), (.35, -9), (.47, 8), (.72, 4), (.86, -5), (1, 0))
+    return locomotion_pose(x, y, feet, torso, head, (arm, elbow, wrist), (far, far_elbow, wrist * .8))
 
 
 def galloping(time, stride_length=56, lift_scale=1):
@@ -237,13 +423,13 @@ def guarding(time, swing):
     follow = smooth_step(time, .29, .49) * (1 - smooth_step(time, .56, .96))
     raise_shield = smooth_step(time, .04, .30) * (1 - smooth_step(time, .67, .98))
     contact = pulse(time, .37, .65)
-    feet = [(ankle[0], ankle[1], 0) for _, _, _, ankle, *_ in KNIGHT_LEGS]
+    feet = [(ankle[0], ankle[1], 0) for _, _, _, ankle, *_ in MOTION_LEGS]
     sword_ready = (123, 161, 0)
     shield_ready = (31, 159, 0)
 
     if swing:
         frame = knight_pose(
-            -4 * load + 11 * follow, 7 * load + 10 * follow, 0, feet,
+            -4 * load + 11 * follow, 7 * load + 10 * follow, feet,
             torso=-8 * load + 11 * follow, head=3 * load - 4 * follow,
         )
         sword_pose = pose_track(time, [
@@ -254,7 +440,7 @@ def guarding(time, swing):
         shield_pose = (31 - 5 * load - 3 * follow, 159 - 5 * load + 2 * follow, -7 * follow)
     else:
         frame = knight_pose(
-            4 * raise_shield - 10 * contact, 7 * raise_shield + 12 * contact, 0, feet,
+            4 * raise_shield - 10 * contact, 7 * raise_shield + 12 * contact, feet,
             torso=4 * raise_shield - 10 * contact, head=-3 * raise_shield + 5 * contact,
         )
         shield_pose = pose_track(time, [
@@ -280,33 +466,44 @@ def animation(name, get_frame, looping):
     first = get_frame(0)
     for i in range(SAMPLES + 1):
         time = i / SAMPLES
-        frame = first if i == SAMPLES else get_frame(time)
+        frame = first if i == SAMPLES and name != 'stroll' else get_frame(time)
         # One-shot actions ease out of the idle drawing and settle back into it.
         ramp = min(1, time / .16, (1 - time) / .16)
-        strength = 1 if looping or name in ("jump", "swing", "block") else ramp * ramp * (3 - 2 * ramp)
+        strength = 1 if looping or name in ("jump", "swing", "block", "stroll") else ramp * ramp * (3 - 2 * ramp)
         for part, value in frame.items():
             frames_by_joint[part].append((time * 100, transform(value, strength)))
+        if name in ('walk', 'stroll', 'jump'):
+            for side, (arm, *_) in SLEEVE_JOINTS.items():
+                for part, path in sleeve_paths(side, frame[f'{arm}-upper'] * strength,
+                                               frame[f'{arm}-forearm'] * strength).items():
+                    frames_by_joint[part].append((time * 100, path))
     variant = '[data-loop]' if looping else ':not([data-loop])'
     repetitions = 'infinite' if looping else '1'
     for part, frames in frames_by_joint.items():
         selector = '.rig-body' if part == 'body' else f'[data-part="{part}"]'
         keyframes = f'{name}-loop-{part}' if looping else f'{name}-{part}'
+        animated_property = 'clip-path' if '-sleeve' in part else 'transform'
         yield f'.duncan-rig[data-motion="{name}"]{variant} {selector} {{ animation: {keyframes} var(--cycle) linear {repetitions}; }}'
         yield f'@keyframes {keyframes} {{'
         for percent, value in frames:
-            yield f'  {percent:g}% {{ transform: {value}; }}'
+            yield f'  {percent:g}% {{ {animated_property}: {value}; }}'
         yield '}\n'
 
 
 def write_gaits(filename, gaits):
     lines = ['/* Generated by scripts/generate-gaits.py. Joint pivots are in rig.css. */']
+    if filename != 'rig-guard.css':
+        # The popup loads walk CSS, while the page companion loads only jump CSS.
+        for side in SLEEVE_JOINTS:
+            for part, path in sleeve_paths(side).items():
+                lines.append(f'.duncan-rig [data-part="{part}"] {{ clip-path: {path}; }}')
     for name, gait in gaits:
-        for looping in (False, True):
+        for looping in ((False,) if name == 'stroll' else (False, True)):
             lines.extend(animation(name, gait, looping))
     (ROOT / 'extension' / filename).write_text('\n'.join(lines), encoding='utf-8')
 
 
-write_gaits('rig-gaits.css', [('walk', walking), ('gallop', galloping), ('joust', jousting)])
+write_gaits('rig-gaits.css', [('walk', walking), ('stroll', strolling), ('gallop', galloping), ('joust', jousting)])
 write_gaits('rig-jump.css', [('jump', jumping)])
 write_gaits('rig-guard.css', [
     ('swing', lambda time: guarding(time, True)),

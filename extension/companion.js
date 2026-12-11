@@ -30,6 +30,7 @@ export function placeDuncan(model, target) {
     rig.append(frame);
     rig.addEventListener('animationend', event => {
       if (event.target === body && event.animationName === rig.dataset.motion + '-body') {
+        if (rig.dataset.motion === 'stroll') rig.setAttribute('data-arrived', '');
         rig.dataset.motion = 'idle';
       }
     });
@@ -57,7 +58,10 @@ export function placeDuncan(model, target) {
   const host = document.createElement('div');
   host.setAttribute('data-trial-duncan', '');
   host.setAttribute('aria-hidden', 'true');
-  const width = 26;
+  const rigWidth = 26;
+  const leftClearance = 6;
+  const rightClearance = 14;
+  const width = rigWidth + leftClearance + rightClearance;
   const height = 87;
   const jumpClearance = 14;
   for (const [property, value] of Object.entries({
@@ -67,6 +71,8 @@ export function placeDuncan(model, target) {
   })) host.style.setProperty(property, value, 'important');
   const rig = renderRig();
   rig.setAttribute('data-perch', '');
+  rig.style.width = rigWidth + 'px';
+  rig.style.marginLeft = leftClearance + 'px';
   rig.style.marginTop = jumpClearance + 'px';
   const shadow = host.attachShadow({ mode: 'closed' });
   // A constructed sheet avoids external requests and works with strict page CSP.

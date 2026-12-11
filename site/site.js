@@ -4,7 +4,7 @@ import { duncanModel } from './popup/rig.js';
 const stage = document.querySelector('.hero-rig');
 let actor = placeDuncan(duncanModel('mounted', 'gallop'), stage);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const poses = { walk: 'walker', jump: 'jumper', joust: 'mounted', swing: 'guard', block: 'guard' };
+const poses = { stroll: 'walker', jump: 'jumper', joust: 'mounted', swing: 'guard', block: 'guard' };
 const labels = {
   jumper: 'Sir Duncan the Critic in his standing armor.',
   walker: 'Sir Duncan the Critic in his walking stance.',
@@ -17,7 +17,10 @@ for (const button of document.querySelectorAll('[data-action]')) {
     const motion = button.dataset.action;
     const pose = poses[motion];
     const action = reducedMotion.matches ? 'idle' : motion;
-    if (actor.dataset.pose === pose) actor.dataset.motion = action;
+    if (actor.dataset.pose === pose) {
+      actor.removeAttribute('data-arrived');
+      actor.dataset.motion = action;
+    }
     else actor = placeDuncan(duncanModel(pose, action), stage);
 
     stage.setAttribute('aria-label', labels[pose]);

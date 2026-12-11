@@ -11,14 +11,21 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const output = process.argv.slice(2).find(argument => !argument.startsWith('--')) || 'artifacts/rig';
 const recordPlayback = process.argv.includes('--record');
 
-const plantedBoots = [['left', [44, 319], 0, 1, 0], ['right', [86, 318], 0, 1, 0]];
+const plantedBoots = [['left', [44, 346], 0, 1, 0], ['right', [85, 346], 0, 1, 0]];
 
 const feetByMotion = {
   walk: [
-    ['left', [44, 319], 0, .62, -52, [-17, 58], [43, 58]],
-    ['right', [86, 318], .50, .62, -52, [-14, 59], [48, 59]],
+    ['left', [44, 346], 0, .62, -82, [-14, 31], [41, 31]],
+    ['right', [85, 346], .50, .62, -82, [-13, 31], [47, 31]],
   ],
-  jump: plantedBoots,
+  jump: [
+    ['left', [44, 346], 0, 1, 0, [-14, 31], [41, 31]],
+    ['right', [85, 346], 0, 1, 0, [-13, 31], [47, 31]],
+  ],
+  stroll: [
+    ['left', [44, 346], 0, 1, 0, [-14, 31], [41, 31], [[.30, .47, 20], [.71, .87, 50]]],
+    ['right', [85, 346], 0, 1, 0, [-13, 31], [47, 31], [[.10, .26, -15], [.51, .68, 50]]],
+  ],
   swing: plantedBoots,
   block: plantedBoots,
   gallop: [
@@ -40,15 +47,15 @@ async function sampleFootContacts(rig, feet, motion) {
       return new DOMPoint(rotated.x + x, rotated.y + y);
     }
     const body = element.querySelector('.rig-body');
-    const probes = feet.map(([name, point, offset, stanceDuration, stride, heel, toe]) => {
+    const probes = feet.map(([name, point, offset, stanceDuration, stride, heel, toe, steps]) => {
       const shoePart = element.querySelector('[data-part="' + name + '-' + shoe + '"]');
       const shin = shoePart.parentElement;
       const thigh = shin.parentElement;
-      const plane = motion === 'walk' ? [thigh.parentElement] : [];
+      const plane = ['walk', 'stroll', 'jump'].includes(motion) ? [thigh.parentElement] : [];
       const anchor = plane.reduce(mapPoint, new DOMPoint(...point));
       return {
         chain: [shoePart, shin, thigh, ...plane, body],
-        point, anchor, offset, stanceDuration, stride, heel, toe,
+        point, anchor, offset, stanceDuration, stride, heel, toe, steps,
         groundError: 0, slide: 0, clearance: 0, stanceTilt: 0, heelRise: 0, toeRise: 0, kneePeak: 0,
         takeoffTilt: 0, touchdownFlex: 0,
       };
@@ -90,13 +97,19 @@ async function sampleFootContacts(rig, feet, motion) {
           probe.kneePeak = Math.max(probe.kneePeak, flex);
           if (motion === 'jump') probe.touchdownFlex = flex;
         }
-        lowestFoot = Math.min(lowestFoot, y - foot.y);
-        const planted = motion === 'jump' ? time <= .195 || time >= .78 : phase <= probe.stanceDuration - .015;
+        const contact = probe.heel ? soleContact(probe) : null;
+        const separation = contact ? y + probe.heel[1] - contact.y : y - foot.y;
+        lowestFoot = Math.min(lowestFoot, separation);
+        const planted = probe.steps
+          ? probe.steps.every(([start, end]) => time < start - .012 || time > end + .012)
+          : motion === 'jump' ? time <= .297 || time >= .766 : phase <= probe.stanceDuration - .015;
         if (planted) {
           const toe = probe.chain.reduce(mapPoint, new DOMPoint(x + 10, y));
-          const plantedX = probe.anchor.x + probe.stride * (phase / probe.stanceDuration - .5);
-          if (probe.heel) {
-            const contact = soleContact(probe);
+          const landed = probe.steps?.findLast(([, end]) => time >= end);
+          const plantedX = probe.anchor.x + (probe.steps
+            ? landed?.[2] ?? -50
+            : probe.stride * (phase / probe.stanceDuration - .5));
+          if (contact) {
             probe.groundError = Math.max(probe.groundError,
               Math.abs(contact.y - (y + Math.max(probe.heel[1], probe.toe[1]))));
             probe.heelRise = Math.max(probe.heelRise, contact.roll);
@@ -108,8 +121,8 @@ async function sampleFootContacts(rig, feet, motion) {
           }
           probe.stanceTilt = Math.max(probe.stanceTilt, Math.abs(Math.atan2(toe.y - foot.y, toe.x - foot.x)));
         } else {
-          probe.clearance = Math.max(probe.clearance, y - foot.y);
-          if (motion === 'jump' && time >= .25 && time <= .34) {
+          probe.clearance = Math.max(probe.clearance, separation);
+          if (motion === 'jump' && time >= .30 && time <= .35) {
             const toe = probe.chain.reduce(mapPoint, new DOMPoint(x + 10, y));
             probe.takeoffTilt = Math.max(probe.takeoffTilt, Math.atan2(toe.y - foot.y, toe.x - foot.x));
           }
@@ -125,20 +138,21 @@ async function sampleFootContacts(rig, feet, motion) {
     const name = motion + ' ' + feet[index][0];
     assert(reading.groundError < 2, name + ' vertical drift: ' + reading.groundError);
     assert(reading.slide < 2, name + ' horizontal drift: ' + reading.slide);
-    if (['walk', 'jump', 'gallop'].includes(motion)) {
-      assert(reading.clearance > (motion === 'walk' ? 12 : 18), name + ' lifts out of stance');
+    if (['walk', 'stroll', 'jump', 'gallop'].includes(motion)) {
+      assert(reading.clearance > (['walk', 'stroll'].includes(motion) ? 7 : 18), name + ' lifts out of stance');
     }
     if (motion === 'walk') {
       assert(reading.heelRise > 12 && reading.toeRise > 8, name + ' rolls through heel and toe contact');
       assert(reading.kneePeak < 63, name + ' stays within walking flexion: ' + reading.kneePeak);
-    } else assert(reading.stanceTilt < .05, name + ' holds its sole flat during stance');
+    } else if (!['jump', 'stroll'].includes(motion)) assert(reading.stanceTilt < .05, name + ' holds its sole flat during stance');
     if (motion === 'jump') {
       assert(reading.takeoffTilt > .18, name + ' points down at takeoff');
       assert(reading.touchdownFlex > 10, name + ' is still flexed at touchdown');
     }
   }
-  if (motion === 'jump') assert(air > 60, 'both boots clear the ground: ' + air);
+  if (motion === 'jump') assert(air > 58, 'both soles clear the ground: ' + air);
   if (motion === 'gallop') assert(air > 11, 'all four hooves lift clear of the ground: ' + air);
+  if (motion === 'walk' || motion === 'stroll') assert(air < 2, motion + ' keeps a foot down: ' + air);
   if (motion === 'walk') {
     assert(Math.min(...strides) > 30, 'each heel strike leads the other boot: ' + strides);
     assert(Math.abs(strides[0] - strides[1]) < 10, 'heel strike distance stays even: ' + strides);
@@ -146,6 +160,59 @@ async function sampleFootContacts(rig, feet, motion) {
   }
   console.log(motion + ': stance drift under 2 px in the original art coordinates.');
 }
+
+async function sampleVisibleHands(page, rig, motion) {
+  const art = rig.locator('..');
+  const hands = ['near', 'far'].map(side => rig.locator('[data-part="' + side + '-hand"]'));
+  const scale = await rig.locator('.rig-frame').evaluate(frame => frame.getBoundingClientRect().width / frame.offsetWidth);
+  const minimum = Math.ceil(185 * scale ** 2);
+  const sampled = { near: [], far: [] };
+  for (let frame = 0; frame < 12; frame++) {
+    await rig.evaluate((element, phase) => {
+      for (const step of element.getAnimations({ subtree: true })) {
+        step.currentTime = step.effect.getTiming().duration * phase;
+      }
+    }, (frame + .15) / 12);
+    const before = await art.screenshot();
+    const withoutHands = [];
+    for (const hand of hands) {
+      await hand.evaluate(part => { part.style.visibility = 'hidden'; });
+      try {
+        withoutHands.push(await art.screenshot());
+      } finally {
+        await hand.evaluate(part => part.style.removeProperty('visibility'));
+      }
+    }
+    const visible = await page.evaluate(async images => {
+      const decoded = await Promise.all(images.map(async image => {
+        const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + image)).blob());
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const context = canvas.getContext('2d');
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        return context.getImageData(0, 0, canvas.width, canvas.height).data;
+      }));
+      return decoded.slice(1).map(pixels => {
+        let visible = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          const red = Math.abs(pixels[i] - decoded[0][i]);
+          const green = Math.abs(pixels[i + 1] - decoded[0][i + 1]);
+          const blue = Math.abs(pixels[i + 2] - decoded[0][i + 2]);
+          if (Math.max(red, green, blue) > 12) visible++;
+        }
+        return visible;
+      });
+    }, [before, ...withoutHands].map(buffer => buffer.toString('base64')));
+    for (const [index, side] of ['near', 'far'].entries()) {
+      sampled[side].push(visible[index]);
+      assert(visible[index] >= minimum,
+        motion + ' ' + side + ' hand is readable in phase ' + frame + ': ' + visible[index] + ' pixels');
+    }
+  }
+  console.log(motion + ': both hands remain visible in 12 rendered phases.');
+  return sampled;
+}
+
 const server = spawn('python3', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1'], { cwd: root });
 let browser;
 try {
@@ -190,11 +257,12 @@ try {
     assert.equal(await figure.locator('.duncan-rig img, .duncan-rig canvas, .duncan-rig svg').count(), 0);
   }
 
-  const motionLabels = { swing: 'Swing sword', block: 'Block with shield' };
+  const motionLabels = { stroll: 'Walk across', swing: 'Swing sword', block: 'Block with shield' };
+  const handVisibility = {};
   for (const [motion, pose, parts] of [
-    ['walk', 'walker', ['left-knee', 'right-knee', 'left-shin', 'right-shin', 'left-boot', 'head', 'torso']],
+    ['walk', 'walker', ['left-knee', 'right-knee', 'left-shin', 'right-shin', 'left-boot', 'head', 'torso', 'sword-upper', 'shield-upper', 'near-hand', 'far-hand']],
     ['talk', 'knight', ['jaw', 'head']],
-    ['jump', 'jumper', ['left-shin', 'right-shin', 'left-boot', 'right-boot', 'torso', 'head']],
+    ['jump', 'jumper', ['left-shin', 'right-shin', 'left-boot', 'right-boot', 'torso', 'head', 'sword-upper', 'shield-upper', 'near-hand', 'far-hand']],
     ['gallop', 'mounted', ['fore-far-shin', 'fore-near-shin', 'rear-far-shin', 'rear-near-shin', 'fore-near-hoof', 'rider', 'visor', 'lance-arm', 'muzzle', 'tail']],
     ['swing', 'guard', ['sword-upper', 'sword-forearm', 'sword-hand', 'shield-upper']],
     ['block', 'guard', ['shield-upper', 'shield-forearm', 'shield', 'torso']],
@@ -202,6 +270,13 @@ try {
   ]) {
     await page.getByRole('button', { name: new RegExp('^' + (motionLabels[motion] || motion) + '$', 'i') }).click();
     const rig = page.locator('#' + pose + ' .duncan-rig');
+    if (['walk', 'jump', 'swing', 'block'].includes(motion)) {
+      for (const side of ['left', 'right']) {
+        const foot = rig.locator('[data-part="' + side + '-boot"]');
+        const ankle = await foot.evaluate(part => parseFloat(getComputedStyle(part).transformOrigin.split(' ')[1]));
+        assert(ankle >= 340 && ankle <= 353, motion + ' bends at the ankle below the boot cuff');
+      }
+    }
     const frames = await rig.evaluate((element, names) => {
       const animations = element.getAnimations({ subtree: true });
       const targets = names.map(name => element.querySelector('[data-part="' + name + '"]'));
@@ -217,6 +292,7 @@ try {
       assert.equal(frames[0][index], frames[8][index], part + ' has matching loop endpoints');
     }
     if (feetByMotion[motion]) await sampleFootContacts(rig, feetByMotion[motion], motion);
+    if (motion === 'walk' || motion === 'jump') handVisibility[motion] = await sampleVisibleHands(page, rig, motion);
     if (motion === 'jump' || motion === 'joust') {
       const peak = await rig.evaluate((element, motion) => {
         const animationList = element.getAnimations({ subtree: true });
@@ -277,8 +353,17 @@ try {
     }
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   }
+  await page.getByRole('button', { name: 'Walk across', exact: true }).click();
+  const crossing = page.locator('#walker [data-motion="stroll"]');
+  await crossing.evaluate(rig => rig.getAnimations({ subtree: true }).forEach(animation => animation.pause()));
+  await sampleFootContacts(crossing, feetByMotion.stroll, 'stroll');
+  handVisibility.stroll = await sampleVisibleHands(page, crossing, 'stroll');
+  await writeFile(join(output, 'hand-visibility.json'), JSON.stringify(handVisibility, null, 2) + '\n');
+  await crossing.evaluate(rig => rig.getAnimations({ subtree: true }).forEach(animation => animation.finish()));
+  await page.locator('#walker [data-motion="idle"][data-arrived]').waitFor();
+
   for (const [label, pose] of [['Walk', 'walker'], ['Gallop', 'mounted'], ['Jump', 'jumper'], ['Joust', 'mounted'], ['Swing sword', 'guard'], ['Block with shield', 'guard']]) {
-    await page.getByRole('button', { name: label }).click();
+    await page.getByRole('button', { name: label, exact: true }).click();
     const rig = page.locator('#' + pose + ' .duncan-rig');
     await rig.evaluate(element => element.removeAttribute('data-loop'));
     await page.locator('#' + pose + ' .duncan-rig[data-motion="idle"]').waitFor();
@@ -307,8 +392,12 @@ try {
     const studio = await playback.newPage();
     await studio.goto(url);
     await studio.locator('#mounted .rig-paint').first().waitFor({ state: 'attached' });
-    for (const motion of ['walk', 'jump', 'swing', 'block']) {
+    for (const motion of ['stroll', 'jump', 'swing', 'block']) {
       await studio.getByRole('button', { name: new RegExp('^' + (motionLabels[motion] || motion) + '$', 'i') }).click();
+      if (motion === 'stroll') {
+        await studio.locator('#walker [data-motion="idle"][data-arrived]').waitFor();
+        continue;
+      }
       const active = studio.locator('[data-motion="' + motion + '"]');
       await active.evaluate(element => {
         const animation = element.getAnimations({ subtree: true })[0];

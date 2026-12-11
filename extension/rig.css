@@ -43,7 +43,7 @@
 }
 
 .duncan-rig [data-part="head"] { --pivot: 58px 79px; }
-.duncan-rig [data-part="torso"] { --pivot: 64px 214px; }
+.duncan-rig :is([data-part="torso"], [data-part="far-arm"]) { --pivot: 64px 214px; }
 .duncan-rig [data-part="jaw"] { --pivot: 53px 56px; }
 .duncan-rig [data-part="left-thigh"] { --pivot: 48px 220px; }
 .duncan-rig [data-part="right-thigh"] { --pivot: 86px 223px; }
@@ -79,7 +79,7 @@
   content: ""; left: 55px; top: 51px; width: 18px; height: 13px;
   border-radius: 48%; background: #f2c5a0;
 }
-.duncan-rig:is([data-motion="walk"], [data-motion="jump"]) [data-part$="-thigh"]::before {
+.duncan-rig:is([data-motion="walk"], [data-motion="stroll"], [data-motion="jump"]) [data-part$="-thigh"]::before {
   content: ""; left: var(--hip-x); top: var(--hip-y); width: 16px; height: 30px;
   border-radius: 40%; background: #514437;
 }
@@ -119,16 +119,29 @@
 
 /* The generated gait keyframes handle stance and swing. */
 .duncan-rig[data-motion="walk"] { --cycle: 1.18s; }
+.duncan-rig[data-motion="stroll"] { --cycle: 2.05s; }
+.duncan-rig[data-arrived] .rig-body { transform: translateX(50px); }
 .duncan-rig [data-part="far-step"] {
-  transform: translateX(-19px);
+  transform: translateX(-20px);
   filter: brightness(.86);
 }
-.duncan-rig [data-part="near-step"] { transform: translateX(19px); }
-.duncan-rig:is([data-pose="walker"], [data-pose="jumper"]) [data-part="left-boot"] > .rig-paint {
+.duncan-rig [data-part="near-step"] { transform: translateX(21px); }
+.duncan-rig[data-pose="jumper"] [data-part="far-step"] { transform: translateX(-10px); }
+.duncan-rig[data-pose="jumper"] [data-part="near-step"] { transform: translateX(10px); }
+.duncan-rig [data-part="far-arm"] { filter: brightness(.86); }
+.duncan-rig [data-part$="-sleeve"] { background: #29201c; }
+.duncan-rig [data-part$="-sleeve-fill"] { background: #777069; }
+.duncan-rig:is([data-pose="walker"], [data-pose="jumper"], [data-pose="guard"]) [data-part="left-boot"] { --pivot: 44px 346px; }
+.duncan-rig:is([data-pose="walker"], [data-pose="jumper"], [data-pose="guard"]) [data-part="right-boot"] { --pivot: 85px 346px; }
+.duncan-rig:is([data-pose="walker"], [data-pose="jumper"]) :is([data-part="left-cuff"], [data-part="left-boot"]) > .rig-paint {
   transform: scaleX(-1);
-  transform-origin: 44px 319px;
+  transform-origin: 44px 346px;
 }
-.duncan-rig:is([data-motion="walk"], [data-motion="jump"]) [data-part$="-knee"]::before {
+.duncan-rig [data-part$="-cuff"] { clip-path: inset(0 0 27px); }
+.duncan-rig:is([data-pose="walker"], [data-pose="jumper"], [data-pose="guard"]) [data-part$="-boot"] {
+  clip-path: inset(339px 0 0);
+}
+.duncan-rig:is([data-motion="walk"], [data-motion="stroll"], [data-motion="jump"]) [data-part$="-knee"]::before {
   content: "";
   position: absolute;
   left: var(--knee-x);
@@ -142,19 +155,8 @@
 .duncan-rig [data-part="right-knee"] { --knee-x: 79px; --knee-y: 254px; }
 
 /* A longer cycle leaves room for a countermovement, takeoff and landing. */
-.duncan-rig[data-motion="jump"] { --cycle: .9s; }
-.duncan-rig[data-perch][data-motion="jump"] { --cycle: .55s; }
-.duncan-rig:is([data-motion="jump"], [data-motion="walk"]) [data-part$="-boot"]::before {
-  content: "";
-  left: var(--cuff-x);
-  top: 313px;
-  width: 16px;
-  height: 14px;
-  border-radius: 44%;
-  background: #80573d;
-}
-.duncan-rig [data-part="left-boot"] { --cuff-x: 36px; }
-.duncan-rig [data-part="right-boot"] { --cuff-x: 78px; }
+.duncan-rig[data-motion="jump"] { --cycle: 1.12s; }
+.duncan-rig[data-perch][data-motion="jump"] { --cycle: .84s; }
 
 /* The mouth opens below the original lip. The chin follows on stressed syllables. */
 .duncan-rig[data-motion="talk"] { --cycle: 1.64s; }
@@ -259,6 +261,9 @@
 .duncan-rig[data-pose="guard"] .rig-body { transform-origin: 124.5px 247px; }
 .duncan-rig[data-pose="guard"] [data-part="fighter"] { transform: translateX(56px); }
 .duncan-rig [data-part="torso-lower"] { clip-path: polygon(25px 154px, 103px 154px, 105px 180px, 137px 380px, 0 380px); }
+.duncan-rig:is([data-pose="walker"], [data-pose="jumper"]) [data-part="torso-lower"] {
+  clip-path: polygon(34px 155px, 94px 155px, 104px 166px, 112px 231px, 137px 380px, 0 380px, 26px 197px);
+}
 .duncan-rig [data-part="shield-art"] {
   transform: translate(-115px, 15px) scale(.80);
   transform-origin: 0 0;
@@ -270,6 +275,16 @@
 .duncan-rig [data-part="sword-hand"] { --pivot: 123px 161px; }
 .duncan-rig [data-part="shield-upper"] { --pivot: 30px 96px; }
 .duncan-rig [data-part="shield-forearm"] { --pivot: 22px 134px; }
+.duncan-rig [data-part="near-hand"] { --pivot: 31px 159px; }
+.duncan-rig [data-part="far-hand"] { --pivot: 123px 161px; }
+.duncan-rig [data-part="folded-gloves"] {
+  clip-path: path("M30 111H68V144H30ZM94 119H114V144H94Z");
+}
+.duncan-rig [data-part="lance-glove"] {
+  clip-path: path("M92 78H126V113H92Z");
+}
+/* Hands emerge from behind the existing cuff rim instead of painting over it. */
+.duncan-rig :is([data-part="near-hand"], [data-part="far-hand"]) { z-index: -1; }
 .duncan-rig [data-part="shield"] { --pivot: 31px 159px; }
 .duncan-rig[data-motion="swing"] { --cycle: 1.23s; }
 .duncan-rig[data-motion="block"] { --cycle: 1.34s; }
@@ -284,6 +299,7 @@
 @media (prefers-reduced-motion: reduce) {
   .duncan-rig :is(.rig-body, .rig-joint),
   .duncan-rig [data-part="jaw"]::after { animation-name: none !important; }
+  .duncan-rig[data-arrived] .rig-body { transform: none; }
   .duncan-rig:is([data-motion="gallop"], [data-motion="joust"]) [data-part="saddle"] { clip-path: none; }
   .duncan-rig[data-motion] :is([data-part$="-hoof"], [data-part$="-shin"], [data-part$="-thigh"], [data-part$="-boot"], [data-part$="-knee"], [data-part="lance-arm"])::before {
     content: none;

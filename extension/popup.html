@@ -29,18 +29,18 @@
     <section class="field" aria-labelledby="verdict">
       <div class="field-copy">
         <h2 id="verdict">By my oath, I’ll inspect it.</h2>
-        <p id="message">Send Duncan to look for vibe-coded design clichés on this page.</p>
+        <section class="score-panel" id="score-panel" hidden aria-label="Vibe scale">
+          <div class="score-heading">
+            <label for="score">Vibe scale</label>
+            <span class="score-number"><strong id="points">0</strong><span> / 100</span></span>
+          </div>
+          <meter id="score" min="0" max="100" low="25" high="60" optimum="0" value="0">0 out of 100</meter>
+        </section>
+        <p id="message">Send Duncan to spot design clichés on this page.</p>
       </div>
       <div class="portrait" aria-hidden="true"><img id="portrait" src="assets/duncan-ready.webp" alt=""></div>
     </section>
     <div id="report" hidden>
-      <section class="score-panel" aria-label="Vibe scale">
-        <div class="score-heading">
-          <label for="score">Vibe scale</label>
-          <span class="score-number"><strong id="points">0</strong><span> / 100</span></span>
-        </div>
-        <meter id="score" min="0" max="100" low="25" high="60" optimum="0" value="0">0 out of 100</meter>
-      </section>
       <details class="clues" id="clues">
         <summary><span id="clue-count">Design clues</span></summary>
         <ul id="evidence"></ul>

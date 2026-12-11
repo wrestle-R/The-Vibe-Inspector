@@ -2,7 +2,7 @@ import { getHostname, InspectionError, inspectTab } from './inspection.js';
 import { formatReport } from './verdict.js';
 
 const ui = Object.fromEntries(
-  ['about', 'hostname', 'verdict', 'message', 'portrait', 'report', 'points', 'score', 'clues',
+  ['about', 'hostname', 'verdict', 'message', 'portrait', 'report', 'score-panel', 'points', 'score', 'clues',
     'clue-count', 'evidence', 'empty', 'inspect', 'copy', 'status', 'feedback']
     .map(id => [id, document.getElementById(id)]),
 );
@@ -49,6 +49,7 @@ function showReport({ hostname, report }) {
   ui['clue-count'].textContent = count === 1 ? '1 design clue' : count + ' design clues';
   ui.evidence.replaceChildren(...report.evidence.map(makeClue));
   ui.empty.hidden = count !== 0;
+  ui['score-panel'].hidden = false;
   ui.report.hidden = false;
   ui.copy.hidden = false;
   ui.status.textContent = report.label + '. ' + report.score + ' out of 100. '
@@ -62,6 +63,7 @@ async function runInspection() {
   ui.inspect.setAttribute('aria-disabled', 'true');
   ui.inspect.textContent = 'Inspecting…';
   ui.status.textContent = 'Inspecting the current page.';
+  ui['score-panel'].hidden = true;
   ui.report.hidden = true;
   ui.copy.hidden = true;
   setFeedback('');

@@ -121,7 +121,7 @@ body[data-state="error"] .target-dot { background: transparent; border-color: #9
   display: grid;
   grid-template-columns: 1fr 42%;
   align-items: stretch;
-  min-height: 178px;
+  min-height: 166px;
   overflow: hidden;
   position: relative;
   isolation: isolate;
@@ -132,7 +132,7 @@ body[data-state="error"] .target-dot { background: transparent; border-color: #9
 
 .field-copy {
   z-index: 1;
-  padding: 19px 0 19px 15px;
+  padding: 15px 0 15px 15px;
   align-self: center;
 }
 
@@ -166,7 +166,7 @@ body[data-state="error"] .target-dot { background: transparent; border-color: #9
 
 .portrait img {
   width: calc(100% + 8px);
-  height: 154px;
+  height: 150px;
   margin: 0 8px 10px 0;
   object-fit: contain;
   object-position: center bottom;
@@ -183,7 +183,7 @@ body[data-state="error"] .portrait::before, body[data-state="blocked"] .portrait
   border-color: #cebd9b;
 }
 
-.score-panel { margin: 12px 0 5px; }
+.score-panel { margin: 10px 0 2px; }
 
 .score-heading {
   display: flex;
@@ -191,6 +191,7 @@ body[data-state="error"] .portrait::before, body[data-state="blocked"] .portrait
   justify-content: space-between;
   color: var(--ink);
   gap: 8px;
+  font-size: .83rem;
   font-weight: 700;
 }
 
@@ -206,14 +207,14 @@ meter {
   margin: 6px 0 0;
   overflow: hidden;
   border-radius: 99px;
-  background: #e3e7d8;
+  background: #f5f6ed;
   border: 1px solid #bdc9b3;
 }
 
 meter::-moz-meter-bar { border-radius: inherit; background: #527d61; }
 meter:-moz-meter-sub-optimum::-moz-meter-bar { background: #a9762d; }
 meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: #964d34; }
-meter::-webkit-meter-bar { background: #e3e7d8; border: 0; }
+meter::-webkit-meter-bar { background: #f5f6ed; border: 0; }
 meter::-webkit-meter-optimum-value { background: #527d61; }
 meter::-webkit-meter-suboptimum-value { background: #a9762d; }
 meter::-webkit-meter-even-less-good-value { background: #964d34; }

@@ -133,6 +133,7 @@ try {
       assert.equal(await install.isVisible(), false);
       const actions = page.getByRole('group', { name: 'Character animations' });
       const stage = page.locator('.hero-rig');
+      assert.equal(await actions.getByRole('button', { name: /swing|block/i }).count(), 0);
       await actions.getByRole('button', { name: 'Jump' }).press('Enter');
       const standing = stage.locator('.duncan-rig[data-pose="jumper"][data-motion="idle"]');
       assert.equal(await standing.evaluate(rig => rig.getAnimations({ subtree: true }).length), 0);
@@ -140,7 +141,6 @@ try {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       for (const [label, motion, peak] of [
         ['Walk', 'stroll', .47], ['Jump', 'jump', .49], ['Joust', 'joust', .58],
-        ['Swing sword', 'swing', .49], ['Block with shield', 'block', .49],
       ]) {
         if (motion === 'jump') {
           // Let the first leap land before replaying it from the same button.
@@ -161,7 +161,7 @@ try {
           await page.setViewportSize({ width, height });
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
             engine + ' ' + motion + ' overflows at ' + width + 'px');
-          if (['joust', 'swing', 'block'].includes(motion)) {
+          if (motion === 'joust') {
             const clearance = await movingRig.evaluate((rig, motion) => {
               const frame = rig.querySelector('.rig-frame');
               const frameBox = frame.getBoundingClientRect();
@@ -169,17 +169,9 @@ try {
               const section = rig.closest('.hero-art').getBoundingClientRect();
               const body = rig.querySelector('.rig-body');
               const part = name => rig.querySelector('[data-part="' + name + '"]');
-              const items = motion === 'joust' ? [
+              const items = [
                 [new DOMPoint(10, 1), [part('lance-arm'), part('rider'), body]],
                 [new DOMPoint(274, 252), [part('tail'), body]],
-              ] : [
-                [new DOMPoint(163, 49), [
-                  part('sword-hand'), part('sword-forearm'), part('sword-upper'), part('torso'), part('fighter'), body,
-                ]],
-                [new DOMPoint(233, 165), [
-                  part('shield-art'), part('shield'), part('shield-forearm'), part('shield-upper'),
-                  part('torso'), part('fighter'), body,
-                ]],
               ];
               const animations = rig.getAnimations({ subtree: true });
               const saved = animations.map(animation => animation.currentTime);
@@ -224,7 +216,7 @@ try {
       }
       assert.deepEqual(errors, []);
       assert(requests.every(url => url.startsWith(base + '/')));
-      console.log(engine + ': passed six viewport layouts, walk, jump, gallop, joust, swing and block, keyboard, demo, clipboard, mascot, install guide, and ZIP download.');
+      console.log(engine + ': passed six viewport layouts, folded-arm walk and jump, gallop and joust, keyboard, demo, clipboard, mascot, install guide, and ZIP download.');
     } finally {
       await browser.close();
     }

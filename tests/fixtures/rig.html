@@ -6,7 +6,6 @@
 <link rel="stylesheet" href="../../extension/rig.css">
 <link rel="stylesheet" href="../../extension/rig-gaits.css">
 <link rel="stylesheet" href="../../extension/rig-jump.css">
-<link rel="stylesheet" href="../../extension/rig-guard.css">
 <style>
   body { margin: 0; background: #202522; color: #eee9dd; font: 16px system-ui, sans-serif; }
   .studio { max-width: 860px; margin: auto; padding: 16px; }
@@ -19,7 +18,6 @@
     width: min(calc(100% - 35px), 188px);
     margin-inline-start: min(35px, 8vw);
   }
-  .guard .duncan-rig { width: min(70%, 172px); }
   button { border: 1px solid #8e8b78; background: #30392f; color: inherit; padding: 8px 12px; border-radius: 5px; font: inherit; }
   button[aria-pressed="true"] { color: #181b17; background: #dcac7e; }
   button:focus-visible { outline: 2px solid #dcac7e; outline-offset: 3px; }
@@ -37,8 +35,6 @@
     <button type="button" data-demo="gallop" aria-pressed="false">Gallop</button>
     <button type="button" data-demo="jump" aria-pressed="false">Jump</button>
     <button type="button" data-demo="joust" aria-pressed="false">Joust</button>
-    <button type="button" data-demo="swing" aria-pressed="false">Swing sword</button>
-    <button type="button" data-demo="block" aria-pressed="false">Block with shield</button>
   </nav>
   <div class="row knight" data-row="knight">
     <figure>
@@ -80,21 +76,11 @@
       <figcaption>CSS Duncan and Nitpick</figcaption>
     </figure>
   </div>
-  <div class="row guard" data-row="guard" hidden>
-    <figure>
-      <div class="art"><img src="../../artwork/references/duncan-quiet.webp" alt="Original standing Duncan"></div>
-      <figcaption>Original Duncan</figcaption>
-    </figure>
-    <figure>
-      <div class="art" id="guard"></div>
-      <figcaption>Duncan with sword and shield</figcaption>
-    </figure>
-  </div>
 </main>
 <script type="module">
   import { placeDuncan } from '../../extension/companion.js';
   import { duncanModel } from '../../extension/rig.js';
-  for (const pose of ['knight', 'walker', 'jumper', 'mounted', 'guard']) {
+  for (const pose of ['knight', 'walker', 'jumper', 'mounted']) {
     const rig = placeDuncan(duncanModel(pose), document.getElementById(pose));
     rig.setAttribute('data-loop', '');
   }
@@ -106,7 +92,7 @@
     }
     for (const row of document.querySelectorAll('[data-row]')) {
       const pose = row.dataset.row;
-      const poseForMotion = { walk: 'walker', stroll: 'walker', jump: 'jumper', gallop: 'mounted', joust: 'mounted', swing: 'guard', block: 'guard' };
+      const poseForMotion = { walk: 'walker', stroll: 'walker', jump: 'jumper', gallop: 'mounted', joust: 'mounted' };
       const active = pose === (poseForMotion[motion] || 'knight');
       row.hidden = motion === 'idle' ? !['knight', 'mounted'].includes(pose) : !active;
       const rig = row.querySelector('.duncan-rig');

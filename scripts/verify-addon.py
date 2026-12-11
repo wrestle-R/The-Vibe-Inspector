@@ -342,11 +342,11 @@ try:
         click('.mascot-setting')
     click('#inspect')
     eventually(lambda: popup("return document.querySelector('#points').textContent"), '45')
-    assert popup("return document.querySelector('#portrait .duncan-rig').dataset.motion") == 'block'
-    capture('shield-block')
-    capture_portrait_motion('block')
+    assert popup("return document.querySelector('#portrait .duncan-rig').dataset.motion") == 'talk'
+    capture('folded-verdict')
+    capture_portrait_motion('talk')
     close_toolbar_popup()
-    print('The installed popup played the shield block for a medium score.', flush=True)
+    print('The installed popup kept Duncan’s arms folded for a medium score.', flush=True)
     open_toolbar_popup(fixtures + '/layout-only.html')
     eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
     click('#inspect')

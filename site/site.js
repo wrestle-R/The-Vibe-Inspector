@@ -4,12 +4,11 @@ import { duncanModel } from './popup/rig.js';
 const stage = document.querySelector('.hero-rig');
 let actor = placeDuncan(duncanModel('mounted', 'gallop'), stage);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const poses = { stroll: 'walker', jump: 'jumper', joust: 'mounted', swing: 'guard', block: 'guard' };
+const poses = { stroll: 'walker', jump: 'jumper', joust: 'mounted' };
 const labels = {
   jumper: 'Sir Duncan the Critic in his standing armor.',
   walker: 'Sir Duncan the Critic in his walking stance.',
   mounted: 'Sir Duncan the Critic with his lance on Nitpick, his armored horse.',
-  guard: 'Sir Duncan the Critic holding his sword and shield.',
 };
 
 for (const button of document.querySelectorAll('[data-action]')) {

@@ -27,7 +27,7 @@ export function mountPopup(api, syncDuncan) {
     if (art === 'joust' || art === 'ready') {
       portrait = { pose: 'mounted', motion: art === 'joust' ? 'joust' : 'idle' };
     } else if (art === 'alert') {
-      portrait = { pose: 'guard', motion: 'block' };
+      portrait = { pose: 'knight', motion: 'talk' };
     } else {
       const motion = state === 'scanning' ? 'walk' : state === 'result' ? 'talk' : 'idle';
       portrait = { pose: state === 'scanning' ? 'walker' : 'knight', motion };

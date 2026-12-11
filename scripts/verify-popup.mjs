@@ -144,17 +144,9 @@ try {
   await open('medium');
   await popup.getByRole('button', { name: 'Inspect this page' }).click();
   await verify('#points', '45');
-  const block = popup.locator('#portrait .duncan-rig[data-motion="block"]');
-  await block.evaluate(rig => {
-    const animations = rig.getAnimations({ subtree: true });
-    if (!animations.some(animation => animation.animationName === 'block-shield-upper')) {
-      throw new Error('Shield block did not animate in the popup');
-    }
-    for (const animation of animations) {
-      animation.pause();
-      animation.currentTime = animation.effect.getTiming().duration * .49;
-    }
-  });
+  const folded = popup.locator('#portrait .duncan-rig[data-pose="knight"]');
+  assert.equal(await folded.locator('[data-part="folded-gloves"]').count(), 1);
+  assert.equal(await folded.locator('[data-part="sword-upper"], [data-part="shield-upper"]').count(), 0);
   await screenshot('medium');
 
   await open('clipboard-error');

@@ -11,8 +11,6 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const output = process.argv.slice(2).find(argument => !argument.startsWith('--')) || 'artifacts/rig';
 const recordPlayback = process.argv.includes('--record');
 
-const plantedBoots = [['left', [44, 346], 0, 1, 0], ['right', [85, 346], 0, 1, 0]];
-
 const feetByMotion = {
   walk: [
     ['left', [44, 346], 0, .62, -82, [-14, 31], [41, 31]],
@@ -26,8 +24,6 @@ const feetByMotion = {
     ['left', [44, 346], 0, 1, 0, [-14, 31], [41, 31], [[.30, .47, 20], [.71, .87, 50]]],
     ['right', [85, 346], 0, 1, 0, [-13, 31], [47, 31], [[.10, .26, -15], [.51, .68, 50]]],
   ],
-  swing: plantedBoots,
-  block: plantedBoots,
   gallop: [
     ['rear-far', [186, 371], .01, .20, 56],
     ['rear-near', [227, 373], .115, .20, 56],
@@ -161,56 +157,25 @@ async function sampleFootContacts(rig, feet, motion) {
   console.log(motion + ': stance drift under 2 px in the original art coordinates.');
 }
 
-async function sampleVisibleHands(page, rig, motion) {
-  const art = rig.locator('..');
-  const hands = ['near', 'far'].map(side => rig.locator('[data-part="' + side + '-hand"]'));
-  const scale = await rig.locator('.rig-frame').evaluate(frame => frame.getBoundingClientRect().width / frame.offsetWidth);
-  const minimum = Math.ceil(185 * scale ** 2);
-  const sampled = { near: [], far: [] };
-  for (let frame = 0; frame < 12; frame++) {
-    await rig.evaluate((element, phase) => {
-      for (const step of element.getAnimations({ subtree: true })) {
-        step.currentTime = step.effect.getTiming().duration * phase;
-      }
-    }, (frame + .15) / 12);
-    const before = await art.screenshot();
-    const withoutHands = [];
-    for (const hand of hands) {
-      await hand.evaluate(part => { part.style.visibility = 'hidden'; });
-      try {
-        withoutHands.push(await art.screenshot());
-      } finally {
-        await hand.evaluate(part => part.style.removeProperty('visibility'));
-      }
+async function sampleFoldedArms(rig, motion) {
+  const result = await rig.evaluate(element => {
+    const reference = document.querySelector('#knight [data-part="torso"]');
+    const torso = element.querySelector('[data-part="torso"]');
+    const paints = part => [...part.querySelectorAll(':scope > .rig-paint')].map(paint => paint.getAttribute('style'));
+    const sameDrawing = JSON.stringify(paints(torso)) === JSON.stringify(paints(reference));
+    const animations = element.getAnimations({ subtree: true });
+    let folded = sameDrawing && !element.querySelector('[data-part="near-hand"], [data-part="far-hand"], [data-part="sword-upper"], [data-part="shield-upper"]');
+    for (let frame = 0; frame < 12; frame++) {
+      for (const animation of animations) animation.currentTime = animation.effect.getTiming().duration * frame / 12;
+      const gloves = element.querySelector('[data-part="folded-gloves"]');
+      folded &&= gloves.parentElement === torso && getComputedStyle(gloves).transform === 'none'
+        && gloves.getAnimations().length === 0;
     }
-    const visible = await page.evaluate(async images => {
-      const decoded = await Promise.all(images.map(async image => {
-        const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + image)).blob());
-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-        const context = canvas.getContext('2d');
-        context.drawImage(bitmap, 0, 0);
-        bitmap.close();
-        return context.getImageData(0, 0, canvas.width, canvas.height).data;
-      }));
-      return decoded.slice(1).map(pixels => {
-        let visible = 0;
-        for (let i = 0; i < pixels.length; i += 4) {
-          const red = Math.abs(pixels[i] - decoded[0][i]);
-          const green = Math.abs(pixels[i + 1] - decoded[0][i + 1]);
-          const blue = Math.abs(pixels[i + 2] - decoded[0][i + 2]);
-          if (Math.max(red, green, blue) > 12) visible++;
-        }
-        return visible;
-      });
-    }, [before, ...withoutHands].map(buffer => buffer.toString('base64')));
-    for (const [index, side] of ['near', 'far'].entries()) {
-      sampled[side].push(visible[index]);
-      assert(visible[index] >= minimum,
-        motion + ' ' + side + ' hand is readable in phase ' + frame + ': ' + visible[index] + ' pixels');
-    }
-  }
-  console.log(motion + ': both hands remain visible in 12 rendered phases.');
-  return sampled;
+    return folded;
+  });
+  assert(result, motion + ': original folded arms and gloves stay attached throughout the motion');
+  console.log(motion + ': arms remain folded through 12 sampled phases.');
+  return result;
 }
 
 const server = spawn('python3', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1'], { cwd: root });
@@ -243,7 +208,7 @@ try {
     const bytes = await readFile(new URL('../' + src[1].slice(6), import.meta.url));
     markup = markup.replace(src[1], 'data:image/webp;base64,' + bytes.toString('base64'));
   }
-  const rules = await Promise.all(['rig.css', 'rig-gaits.css', 'rig-jump.css', 'rig-guard.css'].map(file =>
+  const rules = await Promise.all(['rig.css', 'rig-gaits.css', 'rig-jump.css'].map(file =>
     readFile(new URL('../extension/' + file, import.meta.url), 'utf8')));
   await writeFile(output + '/preview.html', '<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>Duncan and Nitpick’s animations</title><style>' + rules.join('\n') + reference.style + '</style>' + markup +
@@ -257,20 +222,18 @@ try {
     assert.equal(await figure.locator('.duncan-rig img, .duncan-rig canvas, .duncan-rig svg').count(), 0);
   }
 
-  const motionLabels = { stroll: 'Walk across', swing: 'Swing sword', block: 'Block with shield' };
-  const handVisibility = {};
+  const motionLabels = { stroll: 'Walk across' };
+  const foldedArms = {};
   for (const [motion, pose, parts] of [
-    ['walk', 'walker', ['left-knee', 'right-knee', 'left-shin', 'right-shin', 'left-boot', 'head', 'torso', 'sword-upper', 'shield-upper', 'near-hand', 'far-hand']],
+    ['walk', 'walker', ['left-knee', 'right-knee', 'left-shin', 'right-shin', 'left-boot', 'head', 'torso']],
     ['talk', 'knight', ['jaw', 'head']],
-    ['jump', 'jumper', ['left-shin', 'right-shin', 'left-boot', 'right-boot', 'torso', 'head', 'sword-upper', 'shield-upper', 'near-hand', 'far-hand']],
+    ['jump', 'jumper', ['left-shin', 'right-shin', 'left-boot', 'right-boot', 'torso', 'head']],
     ['gallop', 'mounted', ['fore-far-shin', 'fore-near-shin', 'rear-far-shin', 'rear-near-shin', 'fore-near-hoof', 'rider', 'visor', 'lance-arm', 'muzzle', 'tail']],
-    ['swing', 'guard', ['sword-upper', 'sword-forearm', 'sword-hand', 'shield-upper']],
-    ['block', 'guard', ['shield-upper', 'shield-forearm', 'shield', 'torso']],
     ['joust', 'mounted', ['fore-near-shin', 'rear-near-shin', 'rider', 'visor', 'lance-arm', 'lance-pauldron', 'muzzle', 'tail']],
   ]) {
     await page.getByRole('button', { name: new RegExp('^' + (motionLabels[motion] || motion) + '$', 'i') }).click();
     const rig = page.locator('#' + pose + ' .duncan-rig');
-    if (['walk', 'jump', 'swing', 'block'].includes(motion)) {
+    if (['walk', 'jump'].includes(motion)) {
       for (const side of ['left', 'right']) {
         const foot = rig.locator('[data-part="' + side + '-boot"]');
         const ankle = await foot.evaluate(part => parseFloat(getComputedStyle(part).transformOrigin.split(' ')[1]));
@@ -292,7 +255,7 @@ try {
       assert.equal(frames[0][index], frames[8][index], part + ' has matching loop endpoints');
     }
     if (feetByMotion[motion]) await sampleFootContacts(rig, feetByMotion[motion], motion);
-    if (motion === 'walk' || motion === 'jump') handVisibility[motion] = await sampleVisibleHands(page, rig, motion);
+    if (motion === 'walk' || motion === 'jump') foldedArms[motion] = await sampleFoldedArms(rig, motion);
     if (motion === 'jump' || motion === 'joust') {
       const peak = await rig.evaluate((element, motion) => {
         const animationList = element.getAnimations({ subtree: true });
@@ -357,12 +320,12 @@ try {
   const crossing = page.locator('#walker [data-motion="stroll"]');
   await crossing.evaluate(rig => rig.getAnimations({ subtree: true }).forEach(animation => animation.pause()));
   await sampleFootContacts(crossing, feetByMotion.stroll, 'stroll');
-  handVisibility.stroll = await sampleVisibleHands(page, crossing, 'stroll');
-  await writeFile(join(output, 'hand-visibility.json'), JSON.stringify(handVisibility, null, 2) + '\n');
+  foldedArms.stroll = await sampleFoldedArms(crossing, 'stroll');
+  await writeFile(join(output, 'folded-arms.json'), JSON.stringify(foldedArms, null, 2) + '\n');
   await crossing.evaluate(rig => rig.getAnimations({ subtree: true }).forEach(animation => animation.finish()));
   await page.locator('#walker [data-motion="idle"][data-arrived]').waitFor();
 
-  for (const [label, pose] of [['Walk', 'walker'], ['Gallop', 'mounted'], ['Jump', 'jumper'], ['Joust', 'mounted'], ['Swing sword', 'guard'], ['Block with shield', 'guard']]) {
+  for (const [label, pose] of [['Walk', 'walker'], ['Gallop', 'mounted'], ['Jump', 'jumper'], ['Joust', 'mounted']]) {
     await page.getByRole('button', { name: label, exact: true }).click();
     const rig = page.locator('#' + pose + ' .duncan-rig');
     await rig.evaluate(element => element.removeAttribute('data-loop'));
@@ -392,7 +355,7 @@ try {
     const studio = await playback.newPage();
     await studio.goto(url);
     await studio.locator('#mounted .rig-paint').first().waitFor({ state: 'attached' });
-    for (const motion of ['stroll', 'jump', 'swing', 'block']) {
+    for (const motion of ['stroll', 'jump']) {
       await studio.getByRole('button', { name: new RegExp('^' + (motionLabels[motion] || motion) + '$', 'i') }).click();
       if (motion === 'stroll') {
         await studio.locator('#walker [data-motion="idle"][data-arrived]').waitFor();
@@ -415,7 +378,7 @@ try {
     const video = studio.video();
     await video.saveAs(join(output, 'playback.webm'));
     await video.delete();
-    console.log('Recorded the walk, jump, sword swing, and shield block in Firefox.');
+    console.log('Recorded the folded-arm walk and jump in Firefox.');
   }
 } finally {
   await browser?.close();

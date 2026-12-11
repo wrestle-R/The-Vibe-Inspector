@@ -1,3 +1,29 @@
+import { placeDuncan } from './popup/companion.js';
+import { duncanModel } from './popup/rig.js';
+
+const stage = document.querySelector('.hero-rig');
+let actor = placeDuncan(duncanModel('mounted', 'gallop'), stage);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const poses = { walk: 'walker', jump: 'jumper', joust: 'mounted', swing: 'guard', block: 'guard' };
+const labels = {
+  jumper: 'Sir Duncan the Critic in his standing armor.',
+  walker: 'Sir Duncan the Critic in his walking stance.',
+  mounted: 'Sir Duncan the Critic with his lance on Nitpick, his armored horse.',
+  guard: 'Sir Duncan the Critic holding his sword and shield.',
+};
+
+for (const button of document.querySelectorAll('[data-action]')) {
+  button.addEventListener('click', () => {
+    const motion = button.dataset.action;
+    const pose = poses[motion];
+    const action = reducedMotion.matches ? 'idle' : motion;
+    if (actor.dataset.pose === pose) actor.dataset.motion = action;
+    else actor = placeDuncan(duncanModel(pose, action), stage);
+
+    stage.setAttribute('aria-label', labels[pose]);
+  });
+}
+
 const demo = document.getElementById('demo');
 const frame = demo.querySelector('iframe');
 let frameObserver;

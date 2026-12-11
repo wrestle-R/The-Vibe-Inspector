@@ -27,6 +27,10 @@ try {
     const browser = await playwright[engine].launch({ executablePath });
     try {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+      if (engine === 'chromium') {
+        // Headless Chromium denies clipboard writes until the origin is granted access.
+        await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+      }
       const errors = [];
       const requests = [];
       page.on('pageerror', error => errors.push(error.message));
@@ -39,25 +43,48 @@ try {
       assert.match(await page.title(), /^Trial of Seven Vibes/);
       await page.getByText('Sir Duncan the Critic looks for design clichés', { exact: false }).waitFor();
       await page.getByRole('heading', { name: 'I sent a knight. He has notes.' }).waitFor();
+      await page.locator('.hero-rig .rig-paint').first().waitFor();
 
       for (const [width, height] of viewports) {
         await page.setViewportSize({ width, height });
         const layout = await page.evaluate(() => {
-          const hero = document.querySelector('.hero-art img');
+          const hero = document.querySelector('.hero-rig .duncan-rig');
           const action = document.querySelector('.hero-actions a').getBoundingClientRect();
           const headline = document.querySelector('.hero h1 em').getBoundingClientRect();
           const art = hero.parentElement.getBoundingClientRect();
           return {
             separated: headline.right <= art.left || headline.bottom <= art.top,
             overflow: document.documentElement.scrollWidth > innerWidth,
-            image: hero.complete && hero.naturalWidth > 0,
+            art: hero.getBoundingClientRect().width > 0 && !!hero.querySelector('.rig-paint'),
             actionVisible: action.top >= 0 && action.bottom <= innerHeight,
-            motion: getComputedStyle(hero).animationName,
+            motion: hero.getAnimations({ subtree: true }).length,
           };
         });
-        assert.deepEqual(layout, { separated: true, overflow: false, image: true, actionVisible: true, motion: 'none' });
+        assert.deepEqual(layout, { separated: true, overflow: false, art: true, actionVisible: true, motion: 0 });
         await page.screenshot({ path: output + '/' + engine + '-' + width + '.png', fullPage: true });
       }
+
+      // Test the flight pose too. Transformed parts have larger unscaled layout bounds.
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.reload();
+      const gallop = page.locator('.hero-rig .duncan-rig[data-motion="gallop"]');
+      await gallop.evaluate(rig => {
+        const motions = rig.getAnimations({ subtree: true });
+        if (!motions.length) throw new Error('The hero gallop did not run');
+        for (const motion of motions) {
+          motion.pause();
+          motion.currentTime = motion.effect.getTiming().duration * .375;
+        }
+      });
+      for (const [width, height] of viewports) {
+        await page.setViewportSize({ width, height });
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          engine + ' gallop overflows at ' + width + 'px');
+        if (width === 390 || width === 1440) {
+          await page.screenshot({ path: output + '/' + engine + '-' + width + '-gallop.png' });
+        }
+      }
+      await page.emulateMedia({ reducedMotion: 'reduce' });
 
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Skip to content');
@@ -77,6 +104,10 @@ try {
       await frame.getByText('Nitpick has questions', { exact: true }).waitFor();
       await frame.getByRole('button', { name: 'Copy report' }).click();
       await frame.getByRole('button', { name: 'Copied' }).waitFor();
+      if (engine === 'chromium') {
+        const clipboard = await frame.locator('body').evaluate(() => navigator.clipboard.readText());
+        assert.match(clipboard, /sample\.example\nNitpick has questions \(71\/100/);
+      }
       const mascot = frame.getByRole('switch', { name: 'Show Duncan' });
       await mascot.uncheck();
       assert.equal(await frame.locator('#portrait').isVisible(), false);
@@ -100,9 +131,91 @@ try {
       assert.deepEqual(await readFile(await download.path()), expectedZip);
       await install.getByRole('button', { name: 'Close install guide' }).click();
       assert.equal(await install.isVisible(), false);
+      const actions = page.getByRole('group', { name: 'Character animations' });
+      const stage = page.locator('.hero-rig');
+      await actions.getByRole('button', { name: 'Jump' }).press('Enter');
+      const standing = stage.locator('.duncan-rig[data-pose="jumper"][data-motion="idle"]');
+      assert.equal(await standing.evaluate(rig => rig.getAnimations({ subtree: true }).length), 0);
+
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      for (const [label, motion, peak] of [
+        ['Walk', 'walk', .47], ['Jump', 'jump', .49], ['Joust', 'joust', .58],
+        ['Swing sword', 'swing', .49], ['Block with shield', 'block', .49],
+      ]) {
+        if (motion === 'jump') {
+          // Let the first leap land before replaying it from the same button.
+          await actions.getByRole('button', { name: label }).press('Enter');
+          await stage.locator('[data-motion="idle"]').waitFor();
+        }
+        await actions.getByRole('button', { name: label }).press('Enter');
+        const movingRig = stage.locator('[data-motion="' + motion + '"]');
+        await movingRig.evaluate((rig, peak) => {
+          const animations = rig.getAnimations({ subtree: true });
+          if (!animations.length) throw new Error('The requested animation did not run');
+          for (const animation of animations) {
+            animation.pause();
+            animation.currentTime = animation.effect.getTiming().duration * peak;
+          }
+        }, peak);
+        for (const [width, height] of viewports) {
+          await page.setViewportSize({ width, height });
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            engine + ' ' + motion + ' overflows at ' + width + 'px');
+          if (['joust', 'swing', 'block'].includes(motion)) {
+            const clearance = await movingRig.evaluate((rig, motion) => {
+              const frame = rig.querySelector('.rig-frame');
+              const frameBox = frame.getBoundingClientRect();
+              const scale = frameBox.width / frame.offsetWidth;
+              const section = rig.closest('.hero-art').getBoundingClientRect();
+              const body = rig.querySelector('.rig-body');
+              const part = name => rig.querySelector('[data-part="' + name + '"]');
+              const items = motion === 'joust' ? [
+                [new DOMPoint(10, 1), [part('lance-arm'), part('rider'), body]],
+                [new DOMPoint(274, 252), [part('tail'), body]],
+              ] : [
+                [new DOMPoint(163, 49), [
+                  part('sword-hand'), part('sword-forearm'), part('sword-upper'), part('torso'), part('fighter'), body,
+                ]],
+                [new DOMPoint(233, 165), [
+                  part('shield-art'), part('shield'), part('shield-forearm'), part('shield-upper'),
+                  part('torso'), part('fighter'), body,
+                ]],
+              ];
+              const animations = rig.getAnimations({ subtree: true });
+              const saved = animations.map(animation => animation.currentTime);
+
+              function project(point, part) {
+                const style = getComputedStyle(part);
+                const [originX, originY] = style.transformOrigin.split(' ').map(parseFloat);
+                const matrix = new DOMMatrix(style.transform === 'none' ? undefined : style.transform);
+                const next = matrix.transformPoint(new DOMPoint(point.x - originX, point.y - originY));
+                return new DOMPoint(next.x + originX, next.y + originY);
+              }
+
+              let clearance = Infinity;
+              for (let frameIndex = 0; frameIndex < 40; frameIndex++) {
+                for (const step of animations) {
+                  step.currentTime = step.effect.getTiming().duration * frameIndex / 40;
+                }
+                for (const [tip, chain] of items) {
+                  const point = chain.reduce(project, tip);
+                  const x = frameBox.x + point.x * scale;
+                  clearance = Math.min(clearance, x - section.left, section.right - x);
+                }
+              }
+              animations.forEach((animation, index) => { animation.currentTime = saved[index]; });
+              return clearance;
+            }, motion);
+            assert(clearance >= 3, engine + ' clips ' + motion + ' at ' + width + 'px: ' + clearance);
+          }
+          if ([390, 641, 1440].includes(width)) {
+            await page.screenshot({ path: output + '/' + engine + '-' + width + '-' + motion + '.png', fullPage: true });
+          }
+        }
+      }
       assert.deepEqual(errors, []);
       assert(requests.every(url => url.startsWith(base + '/')));
-      console.log(engine + ': passed six viewport layouts, keyboard, demo, clipboard, mascot, install guide, and ZIP download.');
+      console.log(engine + ': passed six viewport layouts, walk, jump, gallop, joust, swing and block, keyboard, demo, clipboard, mascot, install guide, and ZIP download.');
     } finally {
       await browser.close();
     }

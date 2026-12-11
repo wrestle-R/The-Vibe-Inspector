@@ -1,3 +1,10 @@
+@font-face {
+  font-family: Fraunces;
+  src: url("assets/fraunces.woff2") format("woff2");
+  font-weight: 600 750;
+  font-display: swap;
+}
+
 :root { line-height: 1.5; }
 body {
   display: flex;
@@ -110,21 +117,39 @@ body {
   position: relative;
   display: grid;
   isolation: isolate;
+  overflow-x: clip;
   place-items: center;
   min-width: 0;
   margin: 0;
   padding: 10px clamp(15px, 3vw, 43px) 14px;
 }
-.hero-art img {
-  display: block;
+.hero-rig {
+  --mounted-width: 82%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
   width: min(100%, 42vh, 384px);
-  height: auto;
-  mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent),
-    linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
-  mask-composite: intersect;
-  animation: settle 420ms cubic-bezier(.2, .55, .3, 1) both;
+  aspect-ratio: 275 / 380;
 }
-@keyframes settle { from { opacity: .45; transform: translateY(8px); } }
+
+.hero-rig .duncan-rig[data-pose="mounted"] { --rig-width: var(--mounted-width); justify-self: center; }
+.hero-rig .duncan-rig:is([data-pose="jumper"], [data-pose="walker"]) { --rig-width: calc(var(--mounted-width) / 2); justify-self: center; }
+.hero-rig .duncan-rig[data-pose="guard"] {
+  --rig-width: calc(var(--mounted-width) * .77);
+  justify-self: center;
+}
+.hero-motion {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 6px;
+}
+.hero-motion .text-button {
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 9px;
+  font-size: .9rem;
+}
 
 .site-footer {
   min-height: 66px;
@@ -174,9 +199,12 @@ html:has(dialog[open]) { overflow: hidden; }
   .wrap { width: calc(100% - 48px); }
   .hero h1 { font-size: clamp(2.45rem, 6.25vw, 5rem); }
   .hero-art { padding-inline: 8px; }
+  .hero-motion { gap: 0 1px; }
+  .hero-motion .text-button { padding-inline: 5px; }
 }
 @media (min-width: 641px) and (max-width: 820px) {
   .hero h1 em { white-space: nowrap; }
+  .hero-rig { --mounted-width: 69%; }
 }
 @media (max-width: 640px) {
   .wrap { width: calc(100% - 38px); }
@@ -189,7 +217,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .hero p { margin-block: 16px 16px; }
   .hero-actions { gap: 5px 14px; }
   .hero-art { width: min(100%, 342px); margin-inline: auto; }
-  .hero-art img { width: min(100%, clamp(160px, 28vh, 229px)); }
+  .hero-rig { width: min(100%, clamp(160px, 28vh, 229px)); }
   .site-footer { align-items: flex-start; flex-direction: column; gap: 2px; justify-content: center; }
 }
 

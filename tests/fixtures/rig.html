@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duncan and Nitpick’s animations</title>
+<link rel="stylesheet" href="../../extension/rig.css">
+<link rel="stylesheet" href="../../extension/rig-gaits.css">
+<link rel="stylesheet" href="../../extension/rig-jump.css">
+<link rel="stylesheet" href="../../extension/rig-guard.css">
+<style>
+  body { margin: 0; background: #202522; color: #eee9dd; font: 16px system-ui, sans-serif; }
+  .studio { max-width: 860px; margin: auto; padding: 16px; }
+  .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .art { display: grid; place-items: center; min-height: 240px; padding: 56px 6px 17px; }
+  .art img { display: block; width: min(100%, 188px); height: auto; }
+  .knight img, .knight .duncan-rig, .walker img, .walker .duncan-rig { width: min(100%, 94px); }
+  .mounted img, .mounted .duncan-rig { width: min(100%, 188px); }
+  .mounted .duncan-rig[data-motion="joust"] {
+    width: min(calc(100% - 35px), 188px);
+    margin-inline-start: min(35px, 8vw);
+  }
+  .guard .duncan-rig { width: min(70%, 172px); }
+  button { border: 1px solid #8e8b78; background: #30392f; color: inherit; padding: 8px 12px; border-radius: 5px; font: inherit; }
+  button[aria-pressed="true"] { color: #181b17; background: #dcac7e; }
+  button:focus-visible { outline: 2px solid #dcac7e; outline-offset: 3px; }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; }
+  figure { margin: 0; text-align: center; }
+  figcaption { font-size: .88rem; }
+  [hidden] { display: none !important; }
+</style>
+<main class="studio">
+  <nav aria-label="Animation">
+    <button type="button" data-demo="idle" aria-pressed="true">Still poses</button>
+    <button type="button" data-demo="walk" aria-pressed="false">Walk</button>
+    <button type="button" data-demo="talk" aria-pressed="false">Talk</button>
+    <button type="button" data-demo="gallop" aria-pressed="false">Gallop</button>
+    <button type="button" data-demo="jump" aria-pressed="false">Jump</button>
+    <button type="button" data-demo="joust" aria-pressed="false">Joust</button>
+    <button type="button" data-demo="swing" aria-pressed="false">Swing sword</button>
+    <button type="button" data-demo="block" aria-pressed="false">Block with shield</button>
+  </nav>
+  <div class="row knight" data-row="knight">
+    <figure>
+      <div class="art"><img src="../../artwork/references/duncan-quiet.webp" alt="Duncan standing with his arms folded"></div>
+      <figcaption>Original Duncan</figcaption>
+    </figure>
+    <figure>
+      <div class="art" id="knight"></div>
+      <figcaption>CSS Duncan</figcaption>
+    </figure>
+  </div>
+  <div class="row walker" data-row="walker" hidden>
+    <figure>
+      <div class="art"><img src="../../artwork/references/duncan-quiet.webp" alt="Duncan standing with his arms folded"></div>
+      <figcaption>Original Duncan</figcaption>
+    </figure>
+    <figure>
+      <div class="art" id="walker"></div>
+      <figcaption>Duncan walking</figcaption>
+    </figure>
+  </div>
+  <div class="row knight" data-row="jumper" hidden>
+    <figure>
+      <div class="art"><img src="../../artwork/references/duncan-quiet.webp" alt="Duncan standing with his arms folded"></div>
+      <figcaption>Original Duncan</figcaption>
+    </figure>
+    <figure>
+      <div class="art" id="jumper"></div>
+      <figcaption>Duncan jumping</figcaption>
+    </figure>
+  </div>
+  <div class="row mounted" data-row="mounted">
+    <figure>
+      <div class="art"><img src="../../artwork/cutouts/duncan-joust.webp" alt="Duncan sitting on Nitpick and raising his lance"></div>
+      <figcaption>Original Duncan and Nitpick</figcaption>
+    </figure>
+    <figure>
+      <div class="art" id="mounted"></div>
+      <figcaption>CSS Duncan and Nitpick</figcaption>
+    </figure>
+  </div>
+  <div class="row guard" data-row="guard" hidden>
+    <figure>
+      <div class="art"><img src="../../artwork/references/duncan-quiet.webp" alt="Original standing Duncan"></div>
+      <figcaption>Original Duncan</figcaption>
+    </figure>
+    <figure>
+      <div class="art" id="guard"></div>
+      <figcaption>Duncan with sword and shield</figcaption>
+    </figure>
+  </div>
+</main>
+<script type="module">
+  import { placeDuncan } from '../../extension/companion.js';
+  import { duncanModel } from '../../extension/rig.js';
+  for (const pose of ['knight', 'walker', 'jumper', 'mounted', 'guard']) {
+    const rig = placeDuncan(duncanModel(pose), document.getElementById(pose));
+    rig.setAttribute('data-loop', '');
+  }
+  document.querySelector('nav').addEventListener('click', event => {
+    const motion = event.target.dataset.demo;
+    if (!motion) return;
+    for (const button of document.querySelectorAll('[data-demo]')) {
+      button.setAttribute('aria-pressed', String(button === event.target));
+    }
+    for (const row of document.querySelectorAll('[data-row]')) {
+      const pose = row.dataset.row;
+      const poseForMotion = { walk: 'walker', jump: 'jumper', gallop: 'mounted', joust: 'mounted', swing: 'guard', block: 'guard' };
+      const active = pose === (poseForMotion[motion] || 'knight');
+      row.hidden = motion === 'idle' ? !['knight', 'mounted'].includes(pose) : !active;
+      row.querySelector('.duncan-rig').dataset.motion = active ? motion : 'idle';
+    }
+  });
+</script>
+</html>

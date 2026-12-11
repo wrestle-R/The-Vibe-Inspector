@@ -1,7 +1,9 @@
 import { getHostname, InspectionError, inspectTab } from './inspection.js';
 import { formatReport } from './verdict.js';
+import { placeDuncan } from './companion.js';
+import { duncanModel } from './rig.js';
 
-export function mountPopup(api) {
+export function mountPopup(api, syncDuncan) {
   const ui = Object.fromEntries(
     ['about', 'hostname', 'verdict', 'message', 'portrait', 'report', 'score-panel', 'points', 'clues',
       'clue-count', 'clue-note', 'evidence', 'empty', 'inspect', 'copy', 'status', 'feedback', 'mascot']
@@ -11,13 +13,33 @@ export function mountPopup(api) {
   let tab;
   let lastInspection;
   let scanning = false;
+  let portrait = { pose: 'mounted', motion: 'idle' };
+
+  function renderPortrait() {
+    if (!ui.mascot.checked) return;
+    const { pose, motion } = portrait;
+    const current = ui.portrait.firstElementChild;
+    if (current?.dataset.pose === pose) current.dataset.motion = motion;
+    else placeDuncan(duncanModel(pose, motion), ui.portrait);
+  }
+
+  function showDuncan(state, art) {
+    if (art === 'joust' || art === 'ready') {
+      portrait = { pose: 'mounted', motion: art === 'joust' ? 'joust' : 'idle' };
+    } else if (art === 'alert') {
+      portrait = { pose: 'guard', motion: 'block' };
+    } else {
+      const motion = state === 'scanning' ? 'walk' : state === 'result' ? 'talk' : 'idle';
+      portrait = { pose: state === 'scanning' ? 'walker' : 'knight', motion };
+    }
+    renderPortrait();
+  }
 
   function showField(state, heading, message, art) {
     document.body.dataset.state = state;
     ui.verdict.textContent = heading;
     ui.message.textContent = message;
-    const artwork = art === 'joust' || art === 'ready' ? art + '-scene' : art;
-    ui.portrait.src = 'assets/duncan-' + artwork + '.webp';
+    showDuncan(state, art);
   }
 
   function setFeedback(message) {
@@ -75,6 +97,7 @@ export function mountPopup(api) {
 
     try {
       lastInspection = await inspectTab(api, tab);
+      if (ui.mascot.checked) await syncDuncan?.(tab, true);
       showReport(lastInspection);
     } catch (error) {
       const message = error instanceof InspectionError ? error.message : 'Close the popup and try again.';
@@ -128,8 +151,11 @@ export function mountPopup(api) {
     // The switch still works for this popup when storage is unavailable.
   }
   updateMascot();
+  showDuncan('ready', 'ready');
   ui.mascot.addEventListener('change', () => {
     updateMascot();
+    renderPortrait();
+    if (getHostname(tab) && tab.id !== undefined) void syncDuncan?.(tab, ui.mascot.checked);
     try {
       localStorage.setItem(mascotPreference, document.body.dataset.mascot);
     } catch {

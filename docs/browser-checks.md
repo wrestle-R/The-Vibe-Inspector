@@ -13,6 +13,16 @@ In a second terminal in the same workspace:
 
 If geckodriver cannot discover Firefox, use `--firefox /path/to/firefox`. Use the optional `--upgrade-from /path/to/previous.zip` to check that the toolbar name updates and the Duncan setting survives an in-place upgrade. Pass `--check-site` after building the website to verify the landing-page Easter egg in the installed add-on. The test saves native screenshots to `artifacts/native/`.
 
+Pass `--check-companion` to verify that Duncan appears after a scan, leaves room when a panel opens, hides behind a modal, and returns when the modal closes. It also verifies that he leaves pointer input available to the page and that **Show Duncan** removes him.
+
+Use `--firefox /path/to/zen-bin` to run the same toolbar checks in an isolated Zen profile. Add `--record-portraits` with `--check-companion` to sample the shield block, joust, and speech in the toolbar popup.
+
+## Duncan and Nitpick
+
+Run `node scripts/verify-rig.mjs` with Playwright Firefox installed. It checks that the characters use CSS shapes, each animated joint moves, boots and hooves follow their intended contact paths, and both boots clear the ground during the jump. It also checks that single plays settle, loops meet smoothly, reduced motion shows a still pose, and the comparison fits at 320 CSS pixels. Add `--record` to save the walk, jump, sword swing, and shield block as `artifacts/rig/playback.webm`. Open `artifacts/rig/preview.html` for the original art beside the live CSS animations.
+
+The joint positions and secondary movements are in `extension/rig.css`. Foot contact timing and joint angles come from `scripts/generate-gaits.py`. To re-trace the source poses with Pillow and vtracer 1.0 installed, run `python3 scripts/trace-rig.py`.
+
 ## Layout and state checks
 
 Install Playwright and its Firefox browser if they are not already available:
@@ -25,6 +35,8 @@ Then run:
     node scripts/verify-popup.mjs
 
 The script runs the scoring collector on real HTML fixtures. It then renders the popup in Firefox with controlled WebExtension API responses to capture loading, errors, and responsive states. The clipboard double verifies the report contents, while the installed add-on check exercises Firefox's real clipboard. The screenshots go to `artifacts/latest/` by default.
+
+Compare scanner performance with `node scripts/bench-scan.mjs 718fc96`. It checks that both versions return the same clue counts on three fixtures, interleaves warm runs, and reports median and 95th-percentile timings.
 
 ## Website
 

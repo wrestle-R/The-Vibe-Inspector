@@ -61,6 +61,8 @@ summary::-webkit-details-marker { display: none; }
   overflow-wrap: anywhere;
 }
 
+.actions > button:focus-visible { outline-offset: 1px; }
+
 .actions { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
 .actions button {
   min-height: 34px;
@@ -122,13 +124,25 @@ body[data-state="result"] #message { font-style: italic; }
 .score-number strong { font-size: 2.36rem; letter-spacing: -.06em; }
 .score-number span { margin-inline-start: 3px; color: var(--accent); }
 
-.portrait { display: grid; justify-items: center; }
-.portrait img { display: block; width: 100%; height: 70px; object-fit: contain; }
-body[data-state="result"] .portrait img { height: 84px; }
-.portrait img[src$="-scene.webp"] {
-  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent),
-    linear-gradient(to bottom, transparent, black 8%, black 92%, transparent);
-  mask-composite: intersect;
+.portrait {
+  display: grid;
+  justify-items: center;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+.portrait .duncan-rig { --rig-width: 51px; }
+.portrait .duncan-rig:is([data-pose="knight"], [data-pose="walker"]) { --rig-width: 25px; }
+body[data-state="result"] .portrait .duncan-rig[data-pose="mounted"] {
+  --rig-width: 54px;
+}
+.portrait:has([data-motion="talk"]) {
+  height: 80px;
+  align-content: start;
+  mask-image: linear-gradient(#000 78%, transparent);
+}
+body[data-state="result"] .portrait .duncan-rig[data-motion="talk"] {
+  --rig-width: 57px;
+  margin-top: 3px;
 }
 
 .clues { margin-top: 3px; }

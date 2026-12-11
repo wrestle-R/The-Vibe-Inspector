@@ -15,6 +15,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--firefox', type=Path, help='Firefox binary (defaults to geckodriver discovery)')
 parser.add_argument('--driver-port', type=int, default=4444, help='Local geckodriver port')
 parser.add_argument('--upgrade-from', type=Path, help='Previously packaged add-on to upgrade in place')
+parser.add_argument('--check-companion', action='store_true', help='Test placement and dismissal on a dynamic page')
+parser.add_argument('--record-portraits', action='store_true', help='Capture sampled animation frames in the real toolbar popup')
 parser.add_argument('--check-site', action='store_true', help='Inspect the built website in dist/site')
 parser.add_argument('--legacy-corpus', type=Path, help='Inspect the public pages in this JSON file')
 parser.add_argument('--archive', type=Path, help='ZIP to install instead of the current build')
@@ -74,9 +76,16 @@ def click(selector):
         const popupBrowser = Array.from(document.querySelectorAll('browser'))
           .find(browser => browser.currentURI?.spec?.endsWith('/popup.html'));
         const actor = popupBrowser.browsingContext.currentWindowGlobal.getActor('MarionetteCommands');
-        actor.findElement('css selector', arguments[0], {timeout: 1000}).then(element =>
-          actor.clickElement(element, {toJSON: () => ({'moz:webdriverClick': true})})
-        ).then(() => done(true), error => done(String(error)));
+        const selector = arguments[0];
+        const element = actor.findElements
+          ? actor.findElements('css selector', selector, { timeout: 1000, all: false }).then(result =>
+              Array.isArray(result) ? result[0] : result)
+          : actor.findElement('css selector', selector, { timeout: 1000 });
+        const capabilities = { 'moz:webdriverClick': true, 'moz:accessibilityChecks': false };
+        element.then(element => actor.clickElement(element, {
+          get: name => capabilities[name],
+          toJSON: () => capabilities,
+        })).then(() => done(true), error => done(String(error)));
     """, 'args': [selector]})
     assert result is True, result
 
@@ -98,6 +107,25 @@ def capture(name):
     options.output.mkdir(parents=True, exist_ok=True)
     (options.output / (name + '.png')).write_bytes(base64.b64decode(data, validate=True))
 
+def capture_portrait_motion(motion):
+    if not options.record_portraits:
+        return
+    count = 20
+    for index in range(count):
+        frame = popup(f"""
+            const rig = document.querySelector('#portrait .duncan-rig[data-motion="{motion}"]');
+            if (!rig) return false;
+            const animations = rig.getAnimations({{ subtree: true }});
+            for (const step of animations) {{
+              step.pause();
+              step.currentTime = step.effect.getTiming().duration * {index / count};
+            }}
+            return animations.length > 0;
+        """)
+        assert frame, motion
+        capture(f'popup-{motion}-{index:02}')
+
+
 def eventually(operation, expected):
     until = monotonic() + 4
     while monotonic() < until:
@@ -111,22 +139,93 @@ def install(archive):
     assert installed == 'vibe-inspector@vibe-inspector.local', installed
 
 
-def open_toolbar_popup(url):
-    wd(path + '/moz/context', {'context': 'content'})
-    wd(path + '/url', {'url': url})
+def open_toolbar_popup(url=None):
+    if url is not None:
+        wd(path + '/moz/context', {'context': 'content'})
+        wd(path + '/url', {'url': url})
     wd(path + '/moz/context', {'context': 'chrome'})
-    return js("""
+    titles = js("""
         const id = 'vibe-inspector_vibe-inspector_local-browser-action';
         CustomizableUI.addWidgetToArea(id, CustomizableUI.AREA_NAVBAR);
         const button = CustomizableUI.getWidget(id).forWindow(window).node;
         const action = button.querySelector('.unified-extensions-item-action-button');
-        action.dispatchEvent(new window.CustomEvent('command', { bubbles: true, cancelable: true }));
         return [button, action].flatMap(node => ['label', 'tooltiptext', 'aria-label'].map(attribute => node.getAttribute(attribute)));
     """)
+    button = wd(path + '/element', {
+        'using': 'css selector',
+        'value': '#vibe-inspector_vibe-inspector_local-browser-action .unified-extensions-item-action-button',
+    })
+    wd(path + '/element/' + next(iter(button.values())) + '/click', {})
+    return titles
 
 
 def close_toolbar_popup():
     js("document.getElementById('customizationui-widget-panel')?.hidePopup(); return true;")
+
+
+def verify_companion():
+    open_toolbar_popup(fixtures + '/duncan.html')
+    eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
+    if not popup("return document.querySelector('#mascot').checked"):
+        click('.mascot-setting')
+    click('#inspect')
+    eventually(lambda: popup("return document.querySelector('#report').hidden"), False)
+    assert popup("return document.querySelector('#points').textContent") == '0'
+    capture_portrait_motion('talk')
+    close_toolbar_popup()
+    wd(path + '/moz/context', {'context': 'content'})
+
+    def location():
+        return js('''
+            const duncan = document.querySelector('[data-trial-duncan]');
+            if (!duncan || getComputedStyle(duncan).visibility !== 'visible') return null;
+            const { x, y } = duncan.getBoundingClientRect();
+            return [x, y];
+        ''')
+
+    eventually(lambda: bool(location()), True)
+    original = location()
+    options.output.mkdir(parents=True, exist_ok=True)
+    (options.output / 'duncan-on-page.png').write_bytes(base64.b64decode(wd(path + '/screenshot'), validate=True))
+    assert js('''
+        const host = document.querySelector('[data-trial-duncan]');
+        const rect = host.getBoundingClientRect();
+        return getComputedStyle(host).pointerEvents === 'none'
+            && document.elementFromPoint(rect.x + 2, rect.y + 2) !== host;
+    ''')
+    js("document.getElementById('add').click()")
+    eventually(lambda: bool(location()) and location() != original, True)
+    if options.record_portraits:
+        sleep(.2)
+        image = wd(path + '/screenshot')
+        (options.output / 'duncan-jump.png').write_bytes(base64.b64decode(image, validate=True))
+    assert js('''
+        const d = document.querySelector('[data-trial-duncan]').getBoundingClientRect();
+        const n = document.getElementById('obstacle').getBoundingClientRect();
+        return d.right <= n.left || d.left >= n.right || d.bottom <= n.top || d.top >= n.bottom;
+    ''')
+    js("document.getElementById('cover').click()")
+    eventually(location, None)
+    js("document.getElementById('full').close()")
+    eventually(lambda: bool(location()), True)
+
+    js('''
+        const frame = document.createElement('iframe');
+        frame.id = 'no-room';
+        frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+        document.body.append(frame);
+    ''')
+    eventually(location, None)
+    js("document.getElementById('no-room').remove()")
+    eventually(lambda: bool(location()), True)
+
+    open_toolbar_popup()
+    eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
+    click('.mascot-setting')
+    close_toolbar_popup()
+    wd(path + '/moz/context', {'context': 'content'})
+    eventually(lambda: js("return !!document.querySelector('[data-trial-duncan]')"), False)
+    print('Duncan dodged new content, hid when crowded or behind a dialog, returned, and obeyed the switch.', flush=True)
 
 
 def run_legacy_corpus():
@@ -180,6 +279,9 @@ def run_legacy_corpus():
 
 
 try:
+    # Zen's placeholder tab is excluded from extension tab queries.
+    tab = wd(path + '/window/new', {'type': 'tab'})
+    wd(path + '/window', {'handle': tab['handle']})
     if options.legacy_corpus:
         install(addon)
         run_legacy_corpus()
@@ -196,7 +298,8 @@ try:
     install(addon)
     if options.upgrade_from:
         open_toolbar_popup(fixtures + '/vibes.html')
-        eventually(lambda: popup('return document.title'), 'Trial of Seven Vibes')
+        eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
+        assert popup('return document.title') == 'Trial of Seven Vibes'
         assert popup("return document.querySelector('#mascot').checked") is False
         click('.mascot-setting')
         eventually(lambda: popup("return document.querySelector('#mascot').checked"), True)
@@ -222,6 +325,7 @@ try:
             dimensions = popup("const rect = document.body.getBoundingClientRect(); return [rect.width, rect.height]")
             assert dimensions[0] <= 270 and dimensions[1] <= 291, dimensions
             capture('result')
+            capture_portrait_motion('joust')
             click('#copy')
             eventually(lambda: popup("return document.querySelector('#copy').textContent"), 'Copied')
             print('actual toolbar clipboard: copied', flush=True)
@@ -232,6 +336,17 @@ try:
             capture('mascot-off')
         print('actual toolbar popup:', url, expected if expected is not None else 'blocked', flush=True)
         close_toolbar_popup()
+    open_toolbar_popup(fixtures + '/medium.html')
+    eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
+    if not popup("return document.querySelector('#mascot').checked"):
+        click('.mascot-setting')
+    click('#inspect')
+    eventually(lambda: popup("return document.querySelector('#points').textContent"), '45')
+    assert popup("return document.querySelector('#portrait .duncan-rig').dataset.motion") == 'block'
+    capture('shield-block')
+    capture_portrait_motion('block')
+    close_toolbar_popup()
+    print('The installed popup played the shield block for a medium score.', flush=True)
     open_toolbar_popup(fixtures + '/layout-only.html')
     eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
     click('#inspect')
@@ -248,6 +363,9 @@ try:
         assert popup("return document.querySelector('.score-number').textContent").endswith('%')
         capture('easter-egg')
         print('The installed add-on found the landing-page Easter egg.', flush=True)
+        close_toolbar_popup()
+    if options.check_companion:
+        verify_companion()
 finally:
     try:
         wd(path, method='DELETE')

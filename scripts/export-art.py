@@ -39,7 +39,10 @@ def main():
     for name, (sheet, box) in POSES.items():
         pose = extract(sheet, box)
         pose.thumbnail((490, 490), Image.Resampling.LANCZOS)
-        pose.save(OUT / f'duncan-{name}.webp', quality=91, method=6)
+        output = ART / ('cutouts' if name in ('ready', 'joust') else 'references')
+        output.mkdir(exist_ok=True)
+        output.mkdir(parents=True, exist_ok=True)
+        pose.save(output / f'duncan-{name}.webp', quality=91, method=6)
 
     helmet = extract('duncan-25/02-reactions.png', (891, 26, 999, 153))
     for size in (16, 32, 48, 96):

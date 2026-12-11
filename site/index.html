@@ -14,8 +14,12 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="popup/assets/icon-48.png">
   <link rel="stylesheet" href="popup/assets/theme.css">
+  <link rel="stylesheet" href="popup/rig.css">
+  <link rel="stylesheet" href="popup/rig-gaits.css">
+  <link rel="stylesheet" href="popup/rig-jump.css">
+  <link rel="stylesheet" href="popup/rig-guard.css">
   <link rel="stylesheet" href="site.css">
-  <script src="site.js" defer></script>
+  <script type="module" src="site.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -36,7 +40,14 @@
       </div>
     </div>
     <div class="hero-art">
-      <img src="popup/assets/duncan-joust-scene.webp" width="1068" height="1473" alt="Sir Duncan the Critic raises his lance on Nitpick, his armored horse.">
+      <div class="hero-rig" role="img" aria-label="Sir Duncan the Critic raises his lance on Nitpick, his armored horse."></div>
+      <div class="hero-motion" role="group" aria-label="Character animations">
+        <button class="text-button" type="button" data-action="walk">Walk</button>
+        <button class="text-button" type="button" data-action="jump">Jump</button>
+        <button class="text-button" type="button" data-action="joust">Joust</button>
+        <button class="text-button" type="button" data-action="swing" aria-label="Swing sword">Swing</button>
+        <button class="text-button" type="button" data-action="block" aria-label="Block with shield">Block</button>
+      </div>
     </div>
   </main>
   <footer class="site-footer wrap">

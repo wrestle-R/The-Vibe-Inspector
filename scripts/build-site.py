@@ -18,8 +18,12 @@ with TemporaryDirectory(dir=destination.parent) as temporary:
     for name in ('index.html', 'site.css', 'site.js'):
         copy2(root / 'site' / name, stage / name)
 
+    copytree(root / 'site' / 'assets', stage / 'assets')
+
     extension = root / 'extension'
-    for name in ('popup-view.js', 'popup.css', 'inspection.js', 'verdict.js', 'roasts.js', 'collect.js'):
+    for name in ('popup-view.js', 'popup.css', 'inspection.js', 'verdict.js', 'roasts.js', 'collect.js',
+                 'rig.js', 'rig.css', 'rig-gaits.css', 'rig-jump.css', 'rig-guard.css',
+                 'rig-art.js', 'guard-art.js', 'companion.js'):
         copy2(extension / name, popup / name)
     copytree(extension / 'assets', popup / 'assets')
     copy2(root / 'site' / 'sample.js', popup / 'sample.js')

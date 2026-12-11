@@ -11,13 +11,17 @@ export function collectPage() {
   const ctaPattern = /^(?:get started(?: for free)?|try (?:it )?(?:now|for free)|start (?:your )?free trial|join the waitlist|get early access)[.!]?$/i;
   const controlSelector = 'a[href],button,[role="button"]';
   const copySelector = 'h1,h2,h3,p,' + controlSelector;
-  const skipSelector = 'script,style,template,noscript,svg,canvas,iframe,form,input,textarea,select,[contenteditable]:not([contenteditable="false"]),[hidden],[inert]';
+  const skipSelector = 'script,style,template,noscript,svg,canvas,iframe,form,input,textarea,select,[contenteditable]:not([contenteditable="false"]),[hidden],[inert],[data-trial-duncan]';
+  const nestedCopySelector = copySelector + ',' + skipSelector;
+  const bottom = window.innerHeight * 3;
+  const right = window.innerWidth;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, {
     acceptNode: (element) =>
       element.matches(skipSelector) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
   });
 
   function hasColorGradient(image) {
+    if (!image.includes('gradient(')) return false;
     // Split only at layer boundaries. Computed URL strings can contain gradient-like text.
     const layers = image.replace(/url\("(?:\\.|[^"\\])*"\)/g, 'url()')
       .split(/,\s*(?=(?:url\(|(?:repeating-)?(?:linear|radial|conic)-gradient\())/i);
@@ -31,7 +35,9 @@ export function collectPage() {
   }
 
   function hasFrostedBackdrop(style) {
-    const blur = style.backdropFilter.match(/\bblur\((\d+(?:\.\d+)?)px\)/i);
+    const filter = style.backdropFilter;
+    if (filter === 'none') return false;
+    const blur = filter.match(/\bblur\((\d+(?:\.\d+)?)px\)/i);
     if (!blur || Number(blur[1]) < 4) return false;
     // An opaque fill covers the effect. Firefox serializes sRGB alpha as rgba().
     return style.backgroundColor === 'transparent'
@@ -48,8 +54,7 @@ export function collectPage() {
   }
 
   function recordCard(element, style, box, radius) {
-    if (!element.matches('article,li,section,div') || box.width < 130 || box.height < 85
-      || radius < 4 || (parseFloat(style.borderTopWidth) === 0 && style.boxShadow === 'none')) return;
+    if (radius < 4 || (parseFloat(style.borderTopWidth) === 0 && style.boxShadow === 'none')) return;
 
     const parent = element.parentElement;
     const row = isRow(parent) ? parent
@@ -70,7 +75,7 @@ export function collectPage() {
     node = walker.nextNode();
     const box = element.getBoundingClientRect();
     if (box.width < 12 || box.height < 12 || box.bottom <= 0 || box.right <= 0) continue;
-    if (box.top >= window.innerHeight * 3 || box.left >= window.innerWidth) continue;
+    if (box.top >= bottom || box.left >= right) continue;
     if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
 
     sampled++;
@@ -78,9 +83,9 @@ export function collectPage() {
     if (box.width >= 120 && box.height >= 36 && hasColorGradient(style.backgroundImage)) counts.gradients++;
     if (hasFrostedBackdrop(style)) counts.glass++;
 
-    const radius = parseFloat(style.borderTopLeftRadius) || 0;
+    const isControl = element.matches(controlSelector);
     if (box.height <= 70 && box.width >= box.height * 1.5
-      && (element.matches(controlSelector) || /(?:^|[-_\s])(?:badge|pill|chip)(?:$|[-_\s])/.test(element.className))) {
+      && (isControl || /(?:^|[-_\s])(?:badge|pill|chip)(?:$|[-_\s])/.test(element.className))) {
       const corners = [style.borderTopLeftRadius, style.borderTopRightRadius,
         style.borderBottomLeftRadius, style.borderBottomRightRadius];
       if (corners.every(corner => parseFloat(corner) >= (corner.endsWith('%') ? 45 : box.height * 0.45))) {
@@ -88,17 +93,20 @@ export function collectPage() {
       }
     }
 
-    recordCard(element, style, box, radius);
+    if (box.width >= 130 && box.height >= 85 && element.matches('article,li,section,div')) {
+      recordCard(element, style, box, parseFloat(style.borderTopLeftRadius) || 0);
+    }
 
-    if (element.matches(copySelector) && element.childElementCount <= 5
-      && !element.querySelector(copySelector + ',' + skipSelector)) {
+    if ((isControl || ['h1', 'h2', 'h3', 'p'].includes(element.localName))
+      && element.childElementCount <= 5
+      && (!element.firstElementChild || !element.querySelector(nestedCopySelector))) {
       const copy = element.innerText?.slice(0, 280).trim().replace(/\s+/g, ' ').replaceAll('’', "'") ?? '';
       // A quotation or code example is a poor signal for the page's own sales copy.
       if (!element.closest('blockquote,pre,code')) {
         for (const match of copy.matchAll(copyPattern)) phrases.add(match[0].toLowerCase().replaceAll('-', ' '));
         if (/[✨✦✧]/u.test(copy)) counts.sparkles++;
       }
-      if (element.matches(controlSelector) && !element.matches(':disabled,[aria-disabled="true"]') && ctaPattern.test(copy)) {
+      if (isControl && !element.matches(':disabled,[aria-disabled="true"]') && ctaPattern.test(copy)) {
         counts.ctas++;
       }
     }

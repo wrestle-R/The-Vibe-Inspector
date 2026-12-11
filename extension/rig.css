@@ -1,0 +1,291 @@
+/* Paths share the coordinates of the original poses. The outer box scales the entire rig. */
+.duncan-rig {
+  display: block;
+  width: min(100%, var(--rig-width, 100%));
+  aspect-ratio: var(--art-width) / 380;
+  container-type: inline-size;
+  position: relative;
+  pointer-events: none;
+}
+
+.duncan-rig[data-loop] { --repeats: infinite; }
+
+.duncan-rig:is([data-pose="knight"], [data-pose="walker"], [data-pose="jumper"]) { --art-width: 137; --art-size: 137px; }
+.duncan-rig[data-pose="mounted"] { --art-width: 275; --art-size: 275px; }
+
+.duncan-rig .rig-frame {
+  width: var(--art-size);
+  height: 380px;
+  transform-origin: 0 0;
+  scale: tan(atan2(100cqw, var(--art-size)));
+}
+
+.duncan-rig :is(.rig-frame, .rig-body, .rig-joint, .rig-paint) {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.duncan-rig .rig-body {
+  transform-origin: 50% 65%;
+  animation-duration: var(--cycle, 1s);
+  animation-iteration-count: var(--repeats, 1);
+  animation-timing-function: ease-in-out;
+}
+
+.duncan-rig .rig-joint {
+  transform-origin: var(--pivot);
+  isolation: isolate;
+  animation-duration: var(--cycle, 1s);
+  animation-iteration-count: var(--repeats, 1);
+  animation-timing-function: ease-in-out;
+}
+
+.duncan-rig [data-part="head"] { --pivot: 58px 79px; }
+.duncan-rig [data-part="torso"] { --pivot: 64px 214px; }
+.duncan-rig [data-part="jaw"] { --pivot: 53px 56px; }
+.duncan-rig [data-part="left-thigh"] { --pivot: 48px 220px; }
+.duncan-rig [data-part="right-thigh"] { --pivot: 86px 223px; }
+.duncan-rig [data-part="left-shin"] { --pivot: 49px 268px; }
+.duncan-rig [data-part="left-knee"] { --pivot: 49px 268px; }
+.duncan-rig [data-part="right-shin"] { --pivot: 87px 265px; }
+.duncan-rig [data-part="right-knee"] { --pivot: 87px 265px; }
+.duncan-rig [data-part="left-boot"] { --pivot: 44px 319px; }
+.duncan-rig [data-part="right-boot"] { --pivot: 86px 318px; }
+.duncan-rig [data-part="rider"] { --pivot: 149px 178px; }
+.duncan-rig [data-part="visor"] { --pivot: 164px 116px; }
+.duncan-rig [data-part="lance-arm"] { --pivot: 132px 122px; }
+.duncan-rig [data-part="lance-pauldron"] { --pivot: 134px 123px; }
+.duncan-rig [data-part="tail"] { --pivot: 230px 211px; }
+.duncan-rig [data-part="muzzle"] { --pivot: 99px 227px; }
+.duncan-rig [data-part="fore-near-thigh"] { --pivot: 73px 258px; }
+.duncan-rig [data-part="fore-far-thigh"] { --pivot: 106px 261px; }
+.duncan-rig [data-part="rear-near-thigh"] { --pivot: 220px 266px; }
+.duncan-rig [data-part="rear-far-thigh"] { --pivot: 184px 279px; }
+.duncan-rig [data-part="fore-near-shin"] { --pivot: 78px 319px; }
+.duncan-rig [data-part="fore-far-shin"] { --pivot: 103px 319px; }
+.duncan-rig [data-part="rear-near-shin"] { --pivot: 226px 321px; }
+.duncan-rig [data-part="rear-far-shin"] { --pivot: 192px 321px; }
+
+/* The original guards overlay the moving joints. Dark material behind them
+   covers the small areas exposed where the cut pieces turn. */
+.duncan-rig .rig-joint::before { position: absolute; z-index: -1; pointer-events: none; }
+.duncan-rig [data-part="head"]::before {
+  content: ""; left: 56px; top: 69px; width: 11px; height: 12px;
+  border-radius: 45%; background: #c4916a;
+}
+.duncan-rig[data-motion="talk"] [data-part="jaw"]::before {
+  content: ""; left: 55px; top: 51px; width: 18px; height: 13px;
+  border-radius: 48%; background: #f2c5a0;
+}
+.duncan-rig:is([data-motion="walk"], [data-motion="jump"]) [data-part$="-thigh"]::before {
+  content: ""; left: var(--hip-x); top: var(--hip-y); width: 16px; height: 30px;
+  border-radius: 40%; background: #514437;
+}
+.duncan-rig [data-part="left-thigh"] { --hip-x: 40px; --hip-y: 211px; }
+.duncan-rig [data-part="right-thigh"] { --hip-x: 78px; --hip-y: 213px; }
+.duncan-rig:is([data-motion="gallop"], [data-motion="joust"]) :is([data-part$="-thigh"], [data-part$="-shin"])::before {
+  content: ""; left: var(--join-x); top: var(--join-y);
+  width: var(--join-width, 19px); height: var(--join-height, 26px);
+  border-radius: 45%; background: var(--join-color, #574637);
+}
+.duncan-rig [data-part="fore-near-thigh"] { --join-x: 62px; --join-y: 244px; }
+.duncan-rig [data-part="fore-far-thigh"] { --join-x: 95px; --join-y: 250px; --join-color: #43382e; }
+.duncan-rig [data-part="rear-far-thigh"] { --join-x: 173px; --join-y: 269px; --join-color: #42352a; }
+.duncan-rig [data-part="rear-near-thigh"] { --join-x: 209px; --join-y: 252px; }
+.duncan-rig [data-part="fore-near-shin"] { --join-x: 71px; --join-y: 310px; --join-width: 14px; --join-height: 18px; }
+.duncan-rig [data-part="fore-far-shin"] { --join-x: 98px; --join-y: 312px; --join-width: 12px; --join-height: 17px; --join-color: #44382e; }
+.duncan-rig [data-part="rear-far-shin"] { --join-x: 183px; --join-y: 311px; --join-width: 16px; --join-height: 20px; --join-color: #43362b; }
+.duncan-rig [data-part="rear-near-shin"] { --join-x: 219px; --join-y: 312px; --join-width: 16px; --join-height: 18px; }
+.duncan-rig [data-part="fore-near-hoof"] { --foot-x: 72px; --pivot: var(--foot-x) 373px; }
+.duncan-rig [data-part="fore-far-hoof"] { --foot-x: 105px; --pivot: var(--foot-x) 373px; }
+.duncan-rig [data-part="rear-far-hoof"] { --foot-x: 186px; --pivot: var(--foot-x) 371px; }
+.duncan-rig [data-part="rear-near-hoof"] { --foot-x: 227px; --pivot: var(--foot-x) 373px; }
+
+/* Keep the static coat behind the moving legs, including under the stirrup. */
+.duncan-rig:is([data-motion="gallop"], [data-motion="joust"]) [data-part="saddle"] {
+  clip-path: path("M0 0H275V276H239Q222 279 204 281L177 284L172 302H132L125 275Q119 263 112 260L99 254L87 254L73 260H0Z");
+}
+.duncan-rig:is([data-motion="gallop"], [data-motion="joust"]) [data-part$="-hoof"]::before {
+  content: "";
+  left: calc(var(--foot-x) - 5px);
+  top: 349px;
+  width: 10px;
+  height: 20px;
+  border-radius: 50%;
+  background: #514238;
+}
+
+/* The generated gait keyframes handle stance and swing. */
+.duncan-rig[data-motion="walk"] { --cycle: 1.18s; }
+.duncan-rig [data-part="far-step"] {
+  transform: translateX(-19px);
+  filter: brightness(.86);
+}
+.duncan-rig [data-part="near-step"] { transform: translateX(19px); }
+.duncan-rig:is([data-pose="walker"], [data-pose="jumper"]) [data-part="left-boot"] > .rig-paint {
+  transform: scaleX(-1);
+  transform-origin: 44px 319px;
+}
+.duncan-rig:is([data-motion="walk"], [data-motion="jump"]) [data-part$="-knee"]::before {
+  content: "";
+  position: absolute;
+  left: var(--knee-x);
+  top: var(--knee-y);
+  width: 15px;
+  height: 24px;
+  border-radius: 50%;
+  background: #6f6a66;
+}
+.duncan-rig [data-part="left-knee"] { --knee-x: 41px; --knee-y: 257px; }
+.duncan-rig [data-part="right-knee"] { --knee-x: 79px; --knee-y: 254px; }
+
+/* A longer cycle leaves room for a countermovement, takeoff and landing. */
+.duncan-rig[data-motion="jump"] { --cycle: .9s; }
+.duncan-rig[data-perch][data-motion="jump"] { --cycle: .55s; }
+.duncan-rig:is([data-motion="jump"], [data-motion="walk"]) [data-part$="-boot"]::before {
+  content: "";
+  left: var(--cuff-x);
+  top: 313px;
+  width: 16px;
+  height: 14px;
+  border-radius: 44%;
+  background: #80573d;
+}
+.duncan-rig [data-part="left-boot"] { --cuff-x: 36px; }
+.duncan-rig [data-part="right-boot"] { --cuff-x: 78px; }
+
+/* The mouth opens below the original lip. The chin follows on stressed syllables. */
+.duncan-rig[data-motion="talk"] { --cycle: 1.64s; }
+.duncan-rig[data-motion="talk"] [data-part="head"] { animation-name: talk-nod; }
+.duncan-rig[data-motion="talk"] [data-part="jaw"] { animation-name: talk-jaw; }
+.duncan-rig[data-motion="talk"] [data-part="jaw"]::after {
+  content: "";
+  position: absolute;
+  left: 55px;
+  top: 51px;
+  width: 16px;
+  height: 9px;
+  clip-path: path("M1,7 C3,3 8,0 14,1 C15,5 12,9 9,9 C6,9 3,8 1,7 Z");
+  background: linear-gradient(158deg, #f7d9bf 0 26%, #542b24 30% 73%, #a66b5c 78%);
+  transform-origin: 9px 2px;
+  transform: scale(.85, .2) rotate(-9deg);
+  opacity: 0;
+  animation: talk-mouth var(--cycle) ease-in-out var(--repeats, 1);
+}
+@keyframes talk-mouth {
+  0%, 17%, 43%, 62%, 86%, 100% { opacity: 0; transform: scale(.85, .2) rotate(-9deg); }
+  7%, 12%, 49%, 54% { opacity: 1; transform: scale(.92, .44) rotate(-6deg); }
+  25%, 35% { opacity: 1; transform: scale(1, .83) rotate(-6deg); }
+  71%, 80% { opacity: 1; transform: scale(.64, .66) rotate(-8deg); }
+}
+@keyframes talk-nod {
+  0%, 44%, 89%, 100% { transform: rotate(0); }
+  16% { transform: rotate(-1.7deg) translateY(-.5px); }
+  31% { transform: rotate(1.5deg); }
+  74% { transform: rotate(2deg) translateY(.75px); }
+}
+@keyframes talk-jaw {
+  0%, 17%, 43%, 62%, 86%, 100% { transform: none; }
+  7%, 12%, 49%, 54% { transform: translateY(.7px) rotate(2deg); }
+  25%, 35% { transform: translateY(1.25px) rotate(4deg); }
+  71%, 80% { transform: translateY(.9px) rotate(3deg); }
+}
+
+/* Nitpick faces left. Rider motion follows the horse by part of a stride. */
+.duncan-rig[data-motion="gallop"] { --cycle: .92s; }
+.duncan-rig[data-motion="gallop"] [data-part="muzzle"] { animation-name: gallop-neck; }
+.duncan-rig[data-motion="gallop"] [data-part="tail"] { animation-name: gallop-tail; }
+.duncan-rig[data-motion="gallop"] [data-part="rider"] { animation-name: gallop-rider; }
+.duncan-rig[data-motion="gallop"] [data-part="visor"] { animation-name: gallop-visor; }
+.duncan-rig[data-motion="gallop"] [data-part="lance-arm"] { animation-name: gallop-lance; }
+
+@keyframes gallop-rider {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  24% { transform: translateY(1.4px) rotate(3deg); }
+  43% { transform: translateY(-3.2px) rotate(-4deg); }
+  60% { transform: translateY(-2.3px) rotate(2deg); }
+  74% { transform: translateY(2.8px) rotate(3.5deg); }
+  88% { transform: translateY(-1.6px) rotate(-1deg); }
+}
+@keyframes gallop-visor {
+  0%, 100% { transform: rotate(0); }
+  24% { transform: rotate(-3deg); }
+  53% { transform: rotate(4deg); }
+  78% { transform: rotate(-1deg); }
+}
+@keyframes gallop-lance {
+  0%, 100% { transform: rotate(0); }
+  26% { transform: rotate(2.5deg); }
+  51% { transform: rotate(-4deg); }
+  72% { transform: rotate(3.6deg); }
+}
+@keyframes gallop-neck {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(2.5deg); }
+  45% { transform: rotate(4.1deg); }
+  65% { transform: rotate(-5.9deg); }
+  82% { transform: rotate(-1.7deg); }
+}
+@keyframes gallop-tail {
+  0%, 100% { transform: rotate(0); }
+  29% { transform: rotate(-8deg); }
+  49% { transform: rotate(-5deg); }
+  77% { transform: rotate(5deg); }
+}
+
+/* The pauldron overlaps the upper arm as the lance lowers. */
+.duncan-rig[data-motion="joust"] { --cycle: 1.72s; }
+.duncan-rig[data-motion="joust"] [data-part="lance-arm"]::before {
+  content: "";
+  left: 126px;
+  top: 114px;
+  width: 20px;
+  height: 19px;
+  border-radius: 48%;
+  background: #534b43;
+}
+
+.duncan-rig[data-motion="joust"] [data-part="fore-near-shin"] {
+  --join-x: 72px; --join-width: 12px; --join-color: #483a30;
+}
+.duncan-rig[data-motion="joust"] [data-part="fore-far-shin"] {
+  --join-width: 10px; --join-color: #42372d;
+}
+
+/* The guard stage gives the standing knight room to move the sword and shield. */
+.duncan-rig[data-pose="guard"] { --art-width: 250; --art-size: 250px; }
+.duncan-rig[data-pose="guard"] .rig-body { transform-origin: 124.5px 247px; }
+.duncan-rig[data-pose="guard"] [data-part="fighter"] { transform: translateX(56px); }
+.duncan-rig [data-part="torso-lower"] { clip-path: polygon(25px 154px, 103px 154px, 105px 180px, 137px 380px, 0 380px); }
+.duncan-rig [data-part="shield-art"] {
+  transform: translate(-115px, 15px) scale(.80);
+  transform-origin: 0 0;
+  background: #29211e;
+  clip-path: path("M166 136C181 130 196 132 209 137C220 141 228 146 233 152C232 168 226 190 215 207C205 223 191 236 178 242C175 243 174 241 172 238C162 225 157 214 155 200C151 176 156 151 166 136Z");
+}
+.duncan-rig [data-part="sword-upper"] { --pivot: 93px 92px; }
+.duncan-rig [data-part="sword-forearm"] { --pivot: 109px 131px; }
+.duncan-rig [data-part="sword-hand"] { --pivot: 123px 161px; }
+.duncan-rig [data-part="shield-upper"] { --pivot: 30px 96px; }
+.duncan-rig [data-part="shield-forearm"] { --pivot: 22px 134px; }
+.duncan-rig [data-part="shield"] { --pivot: 31px 159px; }
+.duncan-rig[data-motion="swing"] { --cycle: 1.23s; }
+.duncan-rig[data-motion="block"] { --cycle: 1.34s; }
+.duncan-rig[data-motion="block"] [data-part="shield-art"] {
+  animation-name: shield-angle;
+}
+@keyframes shield-angle {
+  0%, 100% { scale: 1 1; }
+  33%, 66% { scale: .9 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duncan-rig :is(.rig-body, .rig-joint),
+  .duncan-rig [data-part="jaw"]::after { animation-name: none !important; }
+  .duncan-rig:is([data-motion="gallop"], [data-motion="joust"]) [data-part="saddle"] { clip-path: none; }
+  .duncan-rig[data-motion] :is([data-part$="-hoof"], [data-part$="-shin"], [data-part$="-thigh"], [data-part$="-boot"], [data-part$="-knee"], [data-part="lance-arm"])::before {
+    content: none;
+  }
+}

@@ -335,6 +335,8 @@ def jousting(time):
         'rider': 4 * weight_shift - 11 * lower_lance + 4 * brake,
         'lance-arm': -39 * lower_lance + 5 * brake,
         'riding-cloak': -9 * drive + 3 * brake,
+        'riding-leg': -4 * lower_lance + 2 * brake,
+        'riding-skirt': -2 * lower_lance + 1.2 * brake,
         'visor': 5 * lower_lance - 3 * brake,
         'muzzle': -3 * lower_lance - 3 * brake + 2 * pulse(time, .87, 1),
         'tail': -9 * drive + 5 * brake - 2 * pulse(time, .90, 1),

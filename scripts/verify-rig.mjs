@@ -207,6 +207,37 @@ async function sampleFoldedArms(rig, motion) {
   return result;
 }
 
+async function checkRidingOutfit(rig, motion) {
+  const result = await rig.evaluate(element => {
+    const part = name => element.querySelector('[data-part="' + name + '"]');
+    const garment = part('riding-skirt');
+    const leg = part('riding-leg');
+    const mask = new Path2D(garment.querySelector('.rig-paint').style.clipPath.match(/"(.*)"/)[1]);
+    const context = new OffscreenCanvas(1, 1).getContext('2d');
+    const animations = element.getAnimations({ subtree: true });
+    function transform(joint) {
+      const style = getComputedStyle(joint);
+      const [x, y] = style.transformOrigin.split(' ').map(parseFloat);
+      const matrix = new DOMMatrix(style.transform === 'none' ? undefined : style.transform);
+      return new DOMMatrix().translate(x, y).multiply(matrix).translate(-x, -y);
+    }
+    for (let frame = 0; frame < 120; frame++) {
+      for (const step of animations) step.currentTime = step.effect.getTiming().duration * frame / 120;
+      const toCloth = transform(garment).inverse().multiply(transform(leg));
+      for (let i = 0; i < 16; i++) {
+        const angle = Math.PI * i / 8;
+        const edge = toCloth.transformPoint(new DOMPoint(140 + 10 * Math.cos(angle), 221 + 10 * Math.sin(angle)));
+        if (!context.isPointInPath(mask, edge.x, edge.y)) return 'exposed knee at phase ' + frame;
+      }
+    }
+    if (!leg.contains(part('riding-shoe')) || !leg.contains(part('riding-stirrup'))) return 'disconnected foot';
+    if (!part('lance-arm').contains(part('riding-sleeve'))) return 'disconnected sleeve';
+    return 'covered';
+  });
+  assert.equal(result, 'covered', motion + ': ' + result);
+  console.log(motion + ': the riding hem covers the full knee in 120 sampled phases.');
+}
+
 const server = spawn('python3', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1'], { cwd: root });
 let browser;
 try {
@@ -284,6 +315,7 @@ try {
       assert.equal(frames[0][index], frames[8][index], part + ' has matching loop endpoints');
     }
     if (feetByMotion[motion]) await sampleFootContacts(rig, feetByMotion[motion], motion);
+    if (pose === 'mounted') await checkRidingOutfit(rig, motion);
     if (motion === 'walk' || motion === 'jump') foldedArms[motion] = await sampleFoldedArms(rig, motion);
     if (motion === 'jump' || motion === 'joust') {
       const peak = await rig.evaluate((element, motion) => {

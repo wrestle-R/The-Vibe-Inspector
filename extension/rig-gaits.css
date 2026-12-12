@@ -4451,6 +4451,112 @@
   100% { transform: rotate(0deg); }
 }
 
+.duncan-rig[data-motion="joust"]:not([data-loop]) [data-part="riding-leg"] { animation: joust-riding-leg var(--cycle) linear 1; }
+@keyframes joust-riding-leg {
+  0% { transform: rotate(0deg); }
+  2.08333% { transform: rotate(0deg); }
+  4.16667% { transform: rotate(0deg); }
+  6.25% { transform: rotate(0deg); }
+  8.33333% { transform: rotate(-0.07deg); }
+  10.4167% { transform: rotate(-0.26deg); }
+  12.5% { transform: rotate(-0.61deg); }
+  14.5833% { transform: rotate(-1.06deg); }
+  16.6667% { transform: rotate(-1.53deg); }
+  18.75% { transform: rotate(-2deg); }
+  20.8333% { transform: rotate(-2.47deg); }
+  22.9167% { transform: rotate(-2.91deg); }
+  25% { transform: rotate(-3.31deg); }
+  27.0833% { transform: rotate(-3.64deg); }
+  29.1667% { transform: rotate(-3.87deg); }
+  31.25% { transform: rotate(-3.99deg); }
+  33.3333% { transform: rotate(-4deg); }
+  35.4167% { transform: rotate(-4deg); }
+  37.5% { transform: rotate(-4deg); }
+  39.5833% { transform: rotate(-4deg); }
+  41.6667% { transform: rotate(-4deg); }
+  43.75% { transform: rotate(-4deg); }
+  45.8333% { transform: rotate(-4deg); }
+  47.9167% { transform: rotate(-4deg); }
+  50% { transform: rotate(-4deg); }
+  52.0833% { transform: rotate(-4deg); }
+  54.1667% { transform: rotate(-4deg); }
+  56.25% { transform: rotate(-4deg); }
+  58.3333% { transform: rotate(-4deg); }
+  60.4167% { transform: rotate(-4deg); }
+  62.5% { transform: rotate(-4deg); }
+  64.5833% { transform: rotate(-4deg); }
+  66.6667% { transform: rotate(-4deg); }
+  68.75% { transform: rotate(-3.99deg); }
+  70.8333% { transform: rotate(-3.91deg); }
+  72.9167% { transform: rotate(-3.72deg); }
+  75% { transform: rotate(-3.27deg); }
+  77.0833% { transform: rotate(-2.57deg); }
+  79.1667% { transform: rotate(-1.75deg); }
+  81.25% { transform: rotate(-0.93deg); }
+  83.3333% { transform: rotate(-0.23deg); }
+  85.4167% { transform: rotate(0.26deg); }
+  87.5% { transform: rotate(0.44deg); }
+  89.5833% { transform: rotate(0.38deg); }
+  91.6667% { transform: rotate(0.2deg); }
+  93.75% { transform: rotate(0.06deg); }
+  95.8333% { transform: rotate(0deg); }
+  97.9167% { transform: rotate(0deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.duncan-rig[data-motion="joust"]:not([data-loop]) [data-part="riding-skirt"] { animation: joust-riding-skirt var(--cycle) linear 1; }
+@keyframes joust-riding-skirt {
+  0% { transform: rotate(0deg); }
+  2.08333% { transform: rotate(0deg); }
+  4.16667% { transform: rotate(0deg); }
+  6.25% { transform: rotate(0deg); }
+  8.33333% { transform: rotate(-0.03deg); }
+  10.4167% { transform: rotate(-0.13deg); }
+  12.5% { transform: rotate(-0.3deg); }
+  14.5833% { transform: rotate(-0.53deg); }
+  16.6667% { transform: rotate(-0.77deg); }
+  18.75% { transform: rotate(-1deg); }
+  20.8333% { transform: rotate(-1.23deg); }
+  22.9167% { transform: rotate(-1.46deg); }
+  25% { transform: rotate(-1.66deg); }
+  27.0833% { transform: rotate(-1.82deg); }
+  29.1667% { transform: rotate(-1.94deg); }
+  31.25% { transform: rotate(-2deg); }
+  33.3333% { transform: rotate(-2deg); }
+  35.4167% { transform: rotate(-2deg); }
+  37.5% { transform: rotate(-2deg); }
+  39.5833% { transform: rotate(-2deg); }
+  41.6667% { transform: rotate(-2deg); }
+  43.75% { transform: rotate(-2deg); }
+  45.8333% { transform: rotate(-2deg); }
+  47.9167% { transform: rotate(-2deg); }
+  50% { transform: rotate(-2deg); }
+  52.0833% { transform: rotate(-2deg); }
+  54.1667% { transform: rotate(-2deg); }
+  56.25% { transform: rotate(-2deg); }
+  58.3333% { transform: rotate(-2deg); }
+  60.4167% { transform: rotate(-2deg); }
+  62.5% { transform: rotate(-2deg); }
+  64.5833% { transform: rotate(-2deg); }
+  66.6667% { transform: rotate(-2deg); }
+  68.75% { transform: rotate(-2deg); }
+  70.8333% { transform: rotate(-1.96deg); }
+  72.9167% { transform: rotate(-1.86deg); }
+  75% { transform: rotate(-1.61deg); }
+  77.0833% { transform: rotate(-1.22deg); }
+  79.1667% { transform: rotate(-0.76deg); }
+  81.25% { transform: rotate(-0.31deg); }
+  83.3333% { transform: rotate(0.08deg); }
+  85.4167% { transform: rotate(0.32deg); }
+  87.5% { transform: rotate(0.39deg); }
+  89.5833% { transform: rotate(0.3deg); }
+  91.6667% { transform: rotate(0.16deg); }
+  93.75% { transform: rotate(0.05deg); }
+  95.8333% { transform: rotate(0deg); }
+  97.9167% { transform: rotate(0deg); }
+  100% { transform: rotate(0deg); }
+}
+
 .duncan-rig[data-motion="joust"]:not([data-loop]) [data-part="visor"] { animation: joust-visor var(--cycle) linear 1; }
 @keyframes joust-visor {
   0% { transform: rotate(0deg); }
@@ -5455,6 +5561,112 @@
   93.75% { transform: rotate(0.3deg); }
   95.8333% { transform: rotate(0.14deg); }
   97.9167% { transform: rotate(0.01deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.duncan-rig[data-motion="joust"][data-loop] [data-part="riding-leg"] { animation: joust-loop-riding-leg var(--cycle) linear infinite; }
+@keyframes joust-loop-riding-leg {
+  0% { transform: rotate(0deg); }
+  2.08333% { transform: rotate(0deg); }
+  4.16667% { transform: rotate(0deg); }
+  6.25% { transform: rotate(-0.01deg); }
+  8.33333% { transform: rotate(-0.13deg); }
+  10.4167% { transform: rotate(-0.36deg); }
+  12.5% { transform: rotate(-0.69deg); }
+  14.5833% { transform: rotate(-1.09deg); }
+  16.6667% { transform: rotate(-1.53deg); }
+  18.75% { transform: rotate(-2deg); }
+  20.8333% { transform: rotate(-2.47deg); }
+  22.9167% { transform: rotate(-2.91deg); }
+  25% { transform: rotate(-3.31deg); }
+  27.0833% { transform: rotate(-3.64deg); }
+  29.1667% { transform: rotate(-3.87deg); }
+  31.25% { transform: rotate(-3.99deg); }
+  33.3333% { transform: rotate(-4deg); }
+  35.4167% { transform: rotate(-4deg); }
+  37.5% { transform: rotate(-4deg); }
+  39.5833% { transform: rotate(-4deg); }
+  41.6667% { transform: rotate(-4deg); }
+  43.75% { transform: rotate(-4deg); }
+  45.8333% { transform: rotate(-4deg); }
+  47.9167% { transform: rotate(-4deg); }
+  50% { transform: rotate(-4deg); }
+  52.0833% { transform: rotate(-4deg); }
+  54.1667% { transform: rotate(-4deg); }
+  56.25% { transform: rotate(-4deg); }
+  58.3333% { transform: rotate(-4deg); }
+  60.4167% { transform: rotate(-4deg); }
+  62.5% { transform: rotate(-4deg); }
+  64.5833% { transform: rotate(-4deg); }
+  66.6667% { transform: rotate(-4deg); }
+  68.75% { transform: rotate(-3.99deg); }
+  70.8333% { transform: rotate(-3.91deg); }
+  72.9167% { transform: rotate(-3.72deg); }
+  75% { transform: rotate(-3.27deg); }
+  77.0833% { transform: rotate(-2.57deg); }
+  79.1667% { transform: rotate(-1.75deg); }
+  81.25% { transform: rotate(-0.93deg); }
+  83.3333% { transform: rotate(-0.23deg); }
+  85.4167% { transform: rotate(0.26deg); }
+  87.5% { transform: rotate(0.51deg); }
+  89.5833% { transform: rotate(0.52deg); }
+  91.6667% { transform: rotate(0.38deg); }
+  93.75% { transform: rotate(0.17deg); }
+  95.8333% { transform: rotate(0.01deg); }
+  97.9167% { transform: rotate(-0.04deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.duncan-rig[data-motion="joust"][data-loop] [data-part="riding-skirt"] { animation: joust-loop-riding-skirt var(--cycle) linear infinite; }
+@keyframes joust-loop-riding-skirt {
+  0% { transform: rotate(0deg); }
+  2.08333% { transform: rotate(0deg); }
+  4.16667% { transform: rotate(0deg); }
+  6.25% { transform: rotate(0deg); }
+  8.33333% { transform: rotate(-0.06deg); }
+  10.4167% { transform: rotate(-0.18deg); }
+  12.5% { transform: rotate(-0.34deg); }
+  14.5833% { transform: rotate(-0.54deg); }
+  16.6667% { transform: rotate(-0.77deg); }
+  18.75% { transform: rotate(-1deg); }
+  20.8333% { transform: rotate(-1.23deg); }
+  22.9167% { transform: rotate(-1.46deg); }
+  25% { transform: rotate(-1.66deg); }
+  27.0833% { transform: rotate(-1.82deg); }
+  29.1667% { transform: rotate(-1.94deg); }
+  31.25% { transform: rotate(-2deg); }
+  33.3333% { transform: rotate(-2deg); }
+  35.4167% { transform: rotate(-2deg); }
+  37.5% { transform: rotate(-2deg); }
+  39.5833% { transform: rotate(-2deg); }
+  41.6667% { transform: rotate(-2deg); }
+  43.75% { transform: rotate(-2deg); }
+  45.8333% { transform: rotate(-2deg); }
+  47.9167% { transform: rotate(-2deg); }
+  50% { transform: rotate(-2deg); }
+  52.0833% { transform: rotate(-2deg); }
+  54.1667% { transform: rotate(-2deg); }
+  56.25% { transform: rotate(-2deg); }
+  58.3333% { transform: rotate(-2deg); }
+  60.4167% { transform: rotate(-2deg); }
+  62.5% { transform: rotate(-2deg); }
+  64.5833% { transform: rotate(-2deg); }
+  66.6667% { transform: rotate(-2deg); }
+  68.75% { transform: rotate(-2deg); }
+  70.8333% { transform: rotate(-1.96deg); }
+  72.9167% { transform: rotate(-1.86deg); }
+  75% { transform: rotate(-1.61deg); }
+  77.0833% { transform: rotate(-1.22deg); }
+  79.1667% { transform: rotate(-0.76deg); }
+  81.25% { transform: rotate(-0.31deg); }
+  83.3333% { transform: rotate(0.08deg); }
+  85.4167% { transform: rotate(0.33deg); }
+  87.5% { transform: rotate(0.44deg); }
+  89.5833% { transform: rotate(0.41deg); }
+  91.6667% { transform: rotate(0.29deg); }
+  93.75% { transform: rotate(0.14deg); }
+  95.8333% { transform: rotate(0.02deg); }
+  97.9167% { transform: rotate(-0.02deg); }
   100% { transform: rotate(0deg); }
 }
 

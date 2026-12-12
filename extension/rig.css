@@ -109,7 +109,7 @@
 
 /* Keep the static coat behind the moving legs, including under the stirrup. */
 .duncan-rig:is([data-motion="gallop"], [data-motion="joust"]) [data-part="saddle"] {
-  clip-path: path("M0 0H275V276H239Q222 279 204 281L177 284L172 302H132L125 275Q119 263 112 260L99 254L87 254L73 260H0Z");
+  clip-path: path("M0 0H275V276H239Q222 279 204 281L177 284L150 284L125 275Q119 263 112 260L99 254L87 254L73 260H0Z");
 }
 .duncan-rig:is([data-motion="gallop"], [data-motion="joust"]) [data-part$="-hoof"]::before {
   content: "";
@@ -249,6 +249,22 @@
   65% { transform: rotate(-1deg); }
   82% { transform: rotate(-4deg); }
 }
+.duncan-rig [data-part="riding-leg"] { --pivot: 136px 218px; }
+.duncan-rig [data-part="riding-skirt"] { --pivot: 153px 171px; }
+.duncan-rig[data-motion="gallop"] [data-part="riding-leg"] { animation-name: gallop-leg; }
+.duncan-rig[data-motion="gallop"] [data-part="riding-skirt"] { animation-name: gallop-skirt; }
+@keyframes gallop-leg {
+  0%, 100% { transform: rotate(0); }
+  26% { transform: rotate(2.5deg); }
+  52% { transform: rotate(-3deg); }
+  79% { transform: rotate(1.4deg); }
+}
+@keyframes gallop-skirt {
+  0%, 100% { transform: rotate(0); }
+  32% { transform: rotate(1.2deg); }
+  58% { transform: rotate(-1.6deg); }
+  86% { transform: rotate(.8deg); }
+}
 
 .duncan-rig[data-motion="joust"] [data-part="fore-near-shin"] {
   --join-x: 72px; --join-width: 12px; --join-color: #483a30;
@@ -302,7 +318,7 @@
 }
 
 /* Mail follows the sleeve or hem that contains it. */
-.duncan-rig :is([data-part="mail"], [data-part="lance-mail"], [data-part="mail-hem"]) {
+.duncan-rig :is([data-part="mail"], [data-part="lance-mail"], [data-part="mail-hem"], [data-part="riding-hem"]) {
   background-image: radial-gradient(ellipse 1.65px 1.2px at 2px 1.4px, transparent 40%, #a5aa9e 48%, #a5aa9e 62%, transparent 74%),
     radial-gradient(ellipse 1.65px 1.2px at 2px 1.4px, transparent 40%, #a5aa9e 48%, #a5aa9e 62%, transparent 74%);
   background-size: 4.4px 3.5px;
@@ -317,7 +333,21 @@
 }
 /* The traced saddle and arm each include flecks of the old shoulder.
    Trim the source groups so the sleeve can span the joint. */
-.duncan-rig [data-part="saddle-art"] { clip-path: inset(151px 0 0); }
+.duncan-rig [data-part="saddle-art"] {
+  /* Open a window around the old kneecap, high boot and stirrup. */
+  clip-path: path(evenodd, "M0 151H275V380H0Z M129 205H157L163 237L169 261L173 282L179 288V304H129L122 295V279H136L135 246L130 234Z");
+}
+/* The original rear leg trace also caught the corner of the old boot. */
+.duncan-rig [data-part="rear-far-thigh"] {
+  clip-path: path(evenodd, "M0 0H275V380H0Z M171 290H176V296H171Z");
+}
+.duncan-rig [data-part="riding-shoe"] {
+  transform-origin: 85px 346px;
+  transform: translate(74px, -83px) rotate(8deg) scale(-.88, .88);
+}
+.duncan-rig [data-part="riding-hem"] {
+  clip-path: path("M129 231Q149 229 165 221L165 225Q148 234 131 235Z");
+}
 .duncan-rig [data-part="arm-art"] { clip-path: inset(0 0 264px); }
 .duncan-rig [data-part="riding-shield"] {
   clip-path: path("M166 136Q202 126 232 151Q231 205 178 242Q150 215 159 163Q161 145 166 136Z");

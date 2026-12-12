@@ -72,5 +72,5 @@ test('a changed or unreadable page returns a recoverable error', async () => {
   await assert.rejects(inspectTab(mockAPI(undefined), { id: 3, url: 'about:blank' }), InspectionError);
   await assert.rejects(inspectTab({
     scripting: { executeScript: async () => { throw new Error('missing permission'); } },
-  }, tab), /If Firefox still blocks it/);
+  }, tab), /If the browser still blocks it/);
 });

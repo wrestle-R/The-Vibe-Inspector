@@ -125,7 +125,7 @@ export function mountPopup(api, syncDuncan) {
       ui.copy.textContent = 'Copied';
       ui.status.textContent = 'Report copied.';
     } catch {
-      setFeedback('Firefox blocked the clipboard. Try Copy report again.');
+      setFeedback('The browser blocked the clipboard. Try Copy report again.');
     }
   }
 

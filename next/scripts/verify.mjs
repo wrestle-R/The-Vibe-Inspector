@@ -10,7 +10,10 @@ const dist = fileURLToPath(new URL('../out', import.meta.url));
 const output = process.argv[2] || fileURLToPath(new URL('../../artifacts/site', import.meta.url));
 const engineNames = process.argv.slice(3);
 const viewports = [[1440, 900], [1024, 768], [768, 1024], [641, 900], [390, 844], [320, 640]];
-const expectedZip = await readFile(new URL('../out/trial-of-seven-vibes.zip', import.meta.url));
+const downloads = [
+  ['Firefox', 'trial-of-seven-vibes.zip'],
+  ['Chrome', 'trial-of-seven-vibes-chrome.zip'],
+];
 await mkdir(output, { recursive: true });
 const server = spawn('python3', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1'], { cwd: dist });
 
@@ -41,15 +44,16 @@ try {
       await page.goto(base);
       await page.evaluate(() => document.fonts.ready);
       assert.match(await page.title(), /^Trial of Seven Vibes/);
-      await page.getByText('Sir Duncan the Critic looks for design clichés', { exact: false }).waitFor();
+      await page.getByText('Sir Duncan the Critic checks a webpage', { exact: false }).waitFor();
       await page.getByRole('heading', { name: 'I sent a knight. He has notes.' }).waitFor();
-      await page.locator('.hero-rig .travellers').evaluate(image => image.decode());
+      await page.locator('.travellers').evaluate(image => image.decode());
 
       for (const [width, height] of viewports) {
         await page.setViewportSize({ width, height });
+        await page.locator('.travellers').evaluate(image => image.decode());
         const layout = await page.evaluate(() => {
-          const hero = document.querySelector('.hero-rig .travellers');
-          const action = document.querySelector('.hero-actions a').getBoundingClientRect();
+          const hero = document.querySelector('.travellers');
+          const action = document.querySelector('.hero-actions').getBoundingClientRect();
           const headline = document.querySelector('.hero h1 em').getBoundingClientRect();
           const art = hero.parentElement.getBoundingClientRect();
           return {
@@ -61,35 +65,20 @@ try {
           };
         });
         assert.deepEqual(layout, { separated: true, overflow: false, art: true, actionVisible: true, motion: 0 });
+        const [firefox, chrome] = await page.locator('.hero-actions a').evaluateAll(links =>
+          links.map(link => link.getBoundingClientRect().top)
+        );
+        assert.equal(firefox, chrome, 'Browser downloads share a row at ' + width + 'px');
         await page.screenshot({ path: output + '/' + engine + '-' + width + '.png', fullPage: true });
       }
 
-      // Test the flight pose too. Transformed parts have larger unscaled layout bounds.
+      assert.equal(await page.getByRole('group', { name: 'Character animations' }).count(), 0);
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.reload();
-      await page.getByRole('button', { name: 'Gallop' }).click();
-      const gallop = page.locator('.hero-rig .duncan-rig[data-motion="gallop"]');
-      await gallop.evaluate(rig => {
-        const motions = rig.getAnimations({ subtree: true });
-        if (!motions.length) throw new Error('The hero gallop did not run');
-        for (const motion of motions) {
-          motion.pause();
-          motion.currentTime = motion.effect.getTiming().duration * .375;
-        }
-      });
-      for (const [width, height] of viewports) {
-        await page.setViewportSize({ width, height });
-        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-          engine + ' gallop overflows at ' + width + 'px');
-        if (width === 390 || width === 1440) {
-          await page.screenshot({ path: output + '/' + engine + '-' + width + '-gallop.png' });
-        }
-      }
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-
-      await page.getByRole('button', { name: 'Together' }).click();
-      await page.locator('.travellers').waitFor();
-      await page.reload();
+      await page.locator('.travellers').evaluate(img => img.decode());
+      await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)));
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.screenshot({ path: output + '/' + engine + '-motion.png', fullPage: true });
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Skip to content');
       await page.keyboard.press('Enter');
@@ -124,103 +113,30 @@ try {
       assert.equal(await dialog.isVisible(), false);
       assert.equal(await demoTrigger.evaluate(el => el === document.activeElement), true);
 
+      const install = page.getByRole('dialog', { name: 'Install on desktop' });
+      for (const [browserName, file] of downloads) {
+        const name = 'Download for ' + browserName;
+        const links = page.locator('main').getByRole('link', { name });
+        assert.equal(await links.getAttribute('href'), '/' + file);
+        const downloadEvent = page.waitForEvent('download');
+        await links.click();
+        const download = await downloadEvent;
+        assert.equal(download.suggestedFilename(), file);
+        assert.deepEqual(await readFile(await download.path()), await readFile(new URL('../out/' + file, import.meta.url)));
+      }
       await page.getByRole('button', { name: 'Install guide' }).click();
-      const install = page.getByRole('dialog', { name: 'Install in Firefox' });
-      assert.equal(await install.isVisible(), true);
       await install.getByText('about:debugging').waitFor();
-      const downloadEvent = page.waitForEvent('download');
-      await install.getByRole('link', { name: 'Download the ZIP' }).click();
-      const download = await downloadEvent;
-      assert.equal(download.suggestedFilename(), 'trial-of-seven-vibes.zip');
-      assert.deepEqual(await readFile(await download.path()), expectedZip);
+      await install.getByText('chrome://extensions').waitFor();
+      for (const [browserName, file] of downloads) {
+        const link = install.getByRole('link', { name: 'Download for ' + browserName });
+        assert.equal(await link.getAttribute('href'), '/' + file);
+      }
+      await page.screenshot({ path: output + '/' + engine + '-install.png' });
       await install.getByRole('button', { name: 'Close install guide' }).click();
       assert.equal(await install.isVisible(), false);
-      const actions = page.getByRole('group', { name: 'Character animations' });
-      const stage = page.locator('.hero-rig');
-      assert.equal(await actions.getByRole('button', { name: /swing|block/i }).count(), 0);
-      await actions.getByRole('button', { name: 'Jump' }).press('Enter');
-      const standing = stage.locator('.duncan-rig[data-pose="jumper"][data-motion="idle"]');
-      assert.equal(await standing.evaluate(rig => rig.getAnimations({ subtree: true }).length), 0);
-
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      for (const [label, motion, peak] of [
-        ['Walk', 'stroll', .47], ['Jump', 'jump', .49], ['Joust', 'joust', .58],
-      ]) {
-        if (motion === 'jump') {
-          // Let the first leap land before replaying it from the same button.
-          await actions.getByRole('button', { name: label }).press('Enter');
-          await stage.locator('[data-motion="idle"]').waitFor();
-        }
-        await actions.getByRole('button', { name: label }).press('Enter');
-        const movingRig = stage.locator('[data-motion="' + motion + '"]');
-        await movingRig.evaluate((rig, peak) => {
-          const animations = rig.getAnimations({ subtree: true });
-          if (!animations.length) throw new Error('The requested animation did not run');
-          for (const animation of animations) {
-            animation.pause();
-            animation.currentTime = animation.effect.getTiming().duration * peak;
-          }
-        }, peak);
-        for (const [width, height] of viewports) {
-          await page.setViewportSize({ width, height });
-          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-            engine + ' ' + motion + ' overflows at ' + width + 'px');
-          if (motion === 'joust') {
-            const clearance = await movingRig.evaluate((rig, motion) => {
-              const frame = rig.querySelector('.rig-frame');
-              const frameBox = frame.getBoundingClientRect();
-              const scale = frameBox.width / frame.offsetWidth;
-              const section = rig.closest('.hero-art').getBoundingClientRect();
-              const body = rig.querySelector('.rig-body');
-              const part = name => rig.querySelector('[data-part="' + name + '"]');
-              const items = [
-                [new DOMPoint(10, 1), [part('lance-arm'), part('rider'), body]],
-                [new DOMPoint(274, 252), [part('tail'), body]],
-              ];
-              const animations = rig.getAnimations({ subtree: true });
-              const saved = animations.map(animation => animation.currentTime);
-
-              function project(point, part) {
-                const style = getComputedStyle(part);
-                const [originX, originY] = style.transformOrigin.split(' ').map(parseFloat);
-                const matrix = new DOMMatrix(style.transform === 'none' ? undefined : style.transform);
-                const next = matrix.transformPoint(new DOMPoint(point.x - originX, point.y - originY));
-                return new DOMPoint(next.x + originX, next.y + originY);
-              }
-
-              let clearance = Infinity;
-              for (let frameIndex = 0; frameIndex < 40; frameIndex++) {
-                for (const step of animations) {
-                  step.currentTime = step.effect.getTiming().duration * frameIndex / 40;
-                }
-                for (const [tip, chain] of items) {
-                  const point = chain.reduce(project, tip);
-                  const x = frameBox.x + point.x * scale;
-                  clearance = Math.min(clearance, x - section.left, section.right - x);
-                }
-              }
-              animations.forEach((animation, index) => { animation.currentTime = saved[index]; });
-              return clearance;
-            }, motion);
-            assert(clearance >= 3, engine + ' clips ' + motion + ' at ' + width + 'px: ' + clearance);
-          }
-          if ([390, 641, 1440].includes(width)) {
-            await page.screenshot({ path: output + '/' + engine + '-' + width + '-' + motion + '.png', fullPage: true });
-          }
-        }
-        if (motion === 'stroll') {
-          await movingRig.evaluate(rig => rig.getAnimations({ subtree: true }).forEach(animation => animation.finish()));
-          const arrived = stage.locator('[data-motion="idle"][data-arrived]');
-          assert.equal(await arrived.locator('.rig-body').evaluate(body =>
-            new DOMMatrix(getComputedStyle(body).transform).e
-          ), 50, 'Duncan keeps his final position when the walk ends');
-          await actions.getByRole('button', { name: label }).press('Enter');
-          await movingRig.waitFor();
-        }
-      }
       assert.deepEqual(errors, []);
       assert(requests.every(url => url.startsWith(base + '/')));
-      console.log(engine + ': passed six viewport layouts, folded-arm walk and jump, gallop and joust, keyboard, demo, clipboard, mascot, install guide, and ZIP download.');
+      console.log(engine + ': passed six viewport layouts, keyboard, demo, clipboard, mascot, install guide, and both ZIP downloads.');
     } finally {
       await browser.close();
     }

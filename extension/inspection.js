@@ -23,7 +23,7 @@ export async function inspectTab(api, tab) {
   try {
     [injection] = await api.scripting.executeScript({ target: { tabId: tab.id }, func: collectPage });
   } catch {
-    throw new InspectionError('Try again. If Firefox still blocks it, open a website and reopen the popup.');
+    throw new InspectionError('Try again. If the browser still blocks it, open a website and reopen the popup.');
   }
 
   if (injection?.error || !injection?.result) {

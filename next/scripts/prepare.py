@@ -9,7 +9,14 @@ website = Path(__file__).resolve().parents[1]
 repo = website.parent
 public = website / 'public'
 extension = repo / 'extension'
-archive = Path(check_output([executable, repo / 'scripts' / 'package.py'], text=True).strip())
+
+
+def package(*options):
+    return Path(check_output([executable, repo / 'scripts' / 'package.py', *options], text=True).strip())
+
+
+archive = package()
+chrome_archive = package('--chrome')
 
 with TemporaryDirectory(dir=website) as temporary:
     popup = Path(temporary) / 'popup'
@@ -31,3 +38,4 @@ with TemporaryDirectory(dir=website) as temporary:
     popup.rename(public / 'popup')
 
 copy2(archive, public / 'trial-of-seven-vibes.zip')
+copy2(chrome_archive, public / 'trial-of-seven-vibes-chrome.zip')

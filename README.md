@@ -11,7 +11,7 @@ The Firefox add-on is **Trial of Seven Vibes**. Open **about:debugging** in Fire
 
 [Popup screenshot](docs/firefox-popup.png) · [Scoring test plan](docs/scoring-test-plan.md) · [Older pages tested](docs/pre-ai-results.md)
 
-[Try the sample scan](https://wrestle-r.github.io/The-Vibe-Inspector/) or run the [Next.js site](next/) locally.
+[Try the sample scan](https://trial-of-seven-vibes.vercel.app/) or run the [Next.js site](next/) locally.
 
     npm --prefix next ci
     npm --prefix next run dev

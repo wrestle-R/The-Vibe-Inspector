@@ -9,4 +9,4 @@ Run these commands from this directory with Node.js 24 and Python 3.10 or later.
 
 Open http://localhost:3000. To build the static files in `out/`, run `npm run build`. The build copies the sample popup into `public/popup/` and packages the current extension for the download button.
 
-GitHub Actions deploys the export to GitHub Pages after changes to the site or extension reach `main`. The build takes its URL prefix from Pages, so asset and download links work under the repository path and on a custom domain.
+Vercel builds the site from `main` and publishes it at https://trial-of-seven-vibes.vercel.app/. The Vercel project uses `next/` as its root and includes `extension/` and `scripts/package.py` from the repository for the demo and download.

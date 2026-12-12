@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Trial of Seven Vibes",
-  "version": "0.8.0",
-  "description": "I sent Sir Duncan and Nitpick to count design clich\u00e9s. They came back with a score and some opinions.",
+  "version": "0.9.0",
+  "description": "I sent Sir Duncan and Nitpick to count design clichés. They came back with a score and some opinions.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
   "action": {
     "default_title": "Trial of Seven Vibes",
@@ -33,5 +34,34 @@
     "32": "assets/icon-32.png",
     "48": "assets/icon-48.png",
     "96": "assets/icon-96.png"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "resources": [
+        "companion.js",
+        "rig.js",
+        "rig-art.js",
+        "costume-art.js",
+        "rig.css",
+        "rig-jump.css",
+        "companion.css"
+      ]
+    }
+  ]
 }

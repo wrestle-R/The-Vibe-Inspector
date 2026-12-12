@@ -1,27 +1,31 @@
-import { placeDuncan } from './companion.js';
 import { mountPopup } from './popup-view.js';
-import { duncanModel } from './rig.js';
 
 const api = globalThis.browser ?? globalThis.chrome;
-let rigStyles;
-let request = 0;
-const stylesheets = ['rig.css', 'rig-jump.css'];
+if (api.runtime?.id) document.documentElement.style.minWidth = 'var(--popup-width)';
 
-async function syncDuncan(tab, show) {
-  const revision = ++request;
+// Tabs that predate installation may not have the content script yet.
+async function syncDuncan(tab, { line }) {
+  const message = { type: 'duncan-verdict', line, url: tab.url.split('#')[0] };
   try {
-    const styles = show ? await (rigStyles ??= Promise.all(stylesheets.map(file =>
-      fetch(api.runtime.getURL(file)).then(response => response.text())
-    )).then(parts => parts.join('\n'))) : null;
-    if (revision !== request) return;
-    await api.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: placeDuncan,
-      args: [show ? duncanModel('jumper') : null, { expectedUrl: tab.url.split('#')[0], styles }],
-    });
+    return await api.tabs.sendMessage(tab.id, message);
   } catch {
-    // The page may have navigated or may disallow extension scripts.
+    await api.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+    return api.tabs.sendMessage(tab.id, message);
   }
+}
+
+// Firefox may keep new site access pending after an in-place upgrade.
+if (api.permissions) {
+  const access = document.querySelector('#site-access');
+  const sites = { origins: api.runtime.getManifest().content_scripts[0].matches };
+  api.permissions.contains(sites).then(granted => { access.hidden = granted; });
+  document.querySelector('#grant').addEventListener('click', async () => {
+    try {
+      if (await api.permissions.request(sites)) access.hidden = true;
+    } catch {
+      access.querySelector('p').textContent = 'Allow site access in your browser’s extension settings, then reload the page.';
+    }
+  });
 }
 
 mountPopup(api, syncDuncan);

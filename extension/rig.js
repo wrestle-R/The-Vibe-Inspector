@@ -102,6 +102,12 @@ const mountedArt = {
   'riding-shield': rigArt.shield['shield-art'],
 };
 
+export function companionModel() {
+  const model = duncanModel('jumper');
+  model.pieces.push(['shield', [], [['shield-art', rigArt.shield['shield-art'], []]]]);
+  return model;
+}
+
 export function duncanModel(pose, motion = 'idle') {
   const art = pose === 'mounted' ? mountedArt
     : pose === 'walker' || pose === 'jumper' ? movingArt : knightArt;

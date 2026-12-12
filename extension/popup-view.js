@@ -1,11 +1,9 @@
 import { getHostname, InspectionError, inspectTab } from './inspection.js';
 import { formatReport } from './verdict.js';
-import { placeDuncan } from './companion.js';
-import { duncanModel } from './rig.js';
 
 export function mountPopup(api, syncDuncan) {
   const ui = Object.fromEntries(
-    ['about', 'hostname', 'verdict', 'message', 'portrait', 'report', 'score-panel', 'points', 'clues',
+    ['about', 'hostname', 'verdict', 'message', 'bubbles', 'report', 'score-panel', 'points', 'clues',
       'clue-count', 'clue-note', 'evidence', 'empty', 'inspect', 'copy', 'status', 'feedback', 'mascot']
       .map(id => [id, document.getElementById(id)]),
   );
@@ -13,40 +11,11 @@ export function mountPopup(api, syncDuncan) {
   let tab;
   let lastInspection;
   let scanning = false;
-  let portrait = { pose: 'pair' };
-
-  function renderPortrait() {
-    if (!ui.mascot.checked) return;
-    const { pose, motion } = portrait;
-    const current = ui.portrait.firstElementChild;
-    if (pose === 'pair') {
-      const illustration = new Image();
-      illustration.src = 'assets/duncan-egg.webp';
-      illustration.alt = '';
-      ui.portrait.replaceChildren(illustration);
-    } else if (current?.dataset.pose === pose) current.dataset.motion = motion;
-    else placeDuncan(duncanModel(pose, motion), ui.portrait);
-  }
-
-  function showDuncan(state, art) {
-    if (state === 'ready' || state === 'blocked') {
-      portrait = { pose: 'pair' };
-    } else if (art === 'joust') {
-      portrait = { pose: 'mounted', motion: 'joust' };
-    } else if (art === 'alert') {
-      portrait = { pose: 'knight', motion: 'talk' };
-    } else {
-      const motion = state === 'scanning' ? 'walk' : state === 'result' ? 'talk' : 'idle';
-      portrait = { pose: state === 'scanning' ? 'walker' : 'knight', motion };
-    }
-    renderPortrait();
-  }
-
-  function showField(state, heading, message, art) {
+  function showField(state, heading, message) {
+    ui.verdict.closest('section').hidden = false;
     document.body.dataset.state = state;
     ui.verdict.textContent = heading;
     ui.message.textContent = message;
-    showDuncan(state, art);
   }
 
   function setFeedback(message) {
@@ -73,7 +42,7 @@ export function mountPopup(api, syncDuncan) {
   function showReport({ hostname, report }) {
     const count = report.evidence.length;
     ui.hostname.textContent = hostname;
-    showField('result', report.label, '"' + report.roast + '"', report.art);
+    showField('result', report.label, '"' + report.roast + '"');
     ui.points.textContent = report.score;
     ui['clue-count'].textContent = count === 1 ? '1 design clue' : count + ' design clues';
     ui.evidence.replaceChildren(...report.evidence.map(makeClue));
@@ -100,15 +69,16 @@ export function mountPopup(api, syncDuncan) {
     ui.copy.hidden = true;
     ui.copy.textContent = 'Copy report';
     setFeedback('');
-    showField('scanning', "I\'m having a look.", "Nitpick is, at best, supervising.", 'scan');
+    showField('scanning', "I\'m having a look.", "Nitpick is, at best, supervising.");
 
     try {
       lastInspection = await inspectTab(api, tab);
-      if (ui.mascot.checked) await syncDuncan?.(tab, true);
       showReport(lastInspection);
+      const { score, roast } = lastInspection.report;
+      void syncPage(score + '%. ' + roast);
     } catch (error) {
       const message = error instanceof InspectionError ? error.message : 'Close the popup and try again.';
-      showField('error', 'I lost the page.', message, 'rest');
+      showField('error', 'I lost the page.', message);
       ui.status.textContent = 'I lost the page. ' + message;
     } finally {
       scanning = false;
@@ -129,7 +99,29 @@ export function mountPopup(api, syncDuncan) {
     }
   }
 
+  async function syncPage(line) {
+    if (!getHostname(tab) || tab.id === undefined) return;
+    try {
+      const ready = await syncDuncan?.(tab, {
+        showDuncan: ui.mascot.checked, bubbles: ui.bubbles.checked, line,
+      });
+      if (ready === false) throw new Error();
+    } catch {
+      if (ui.mascot.checked) setFeedback('Duncan couldn’t join this page. Check site access and reload.');
+    }
+  }
+
   async function init() {
+    try {
+      const saved = await api.storage.local.get(['showDuncan', 'bubbles']);
+      ui.mascot.checked = saved.showDuncan ?? (localStorage.getItem('vibe-inspector.show-duncan') !== 'off');
+      ui.bubbles.checked = saved.bubbles ?? true;
+      if (saved.showDuncan === undefined) await api.storage.local.set({ showDuncan: ui.mascot.checked });
+    } catch {
+      setFeedback('Couldn’t load your settings.');
+    }
+    ui.mascot.disabled = false;
+    ui.bubbles.disabled = !ui.mascot.checked;
     try {
       [tab] = await api.tabs.query({ active: true, currentWindow: true });
       const hostname = getHostname(tab);
@@ -137,6 +129,7 @@ export function mountPopup(api, syncDuncan) {
         document.body.dataset.state = 'ready';
         ui.hostname.textContent = hostname;
         ui.inspect.disabled = false;
+        if (ui.mascot.checked) void syncPage();
         return;
       }
     } catch {
@@ -144,42 +137,30 @@ export function mountPopup(api, syncDuncan) {
     }
 
     ui.hostname.textContent = 'No website in this tab';
-    showField('blocked', "I can\'t read this tab.", "Open a website here and try again.", 'rest');
+    showField('blocked', "I can\'t read this tab.", "Open a website here and try again.");
   }
 
-  function updateMascot() {
-    document.body.dataset.mascot = ui.mascot.checked ? 'on' : 'off';
-  }
-
-  const mascotPreference = 'vibe-inspector.show-duncan';
-  try {
-    ui.mascot.checked = localStorage.getItem(mascotPreference) !== 'off';
-  } catch {
-    // The switch still works for this popup when storage is unavailable.
-  }
-  updateMascot();
-  showDuncan('ready', 'ready');
-  ui.mascot.addEventListener('change', () => {
-    updateMascot();
-    renderPortrait();
-    if (getHostname(tab) && tab.id !== undefined) void syncDuncan?.(tab, ui.mascot.checked);
+  async function changeSettings() {
+    ui.bubbles.disabled = !ui.mascot.checked;
+    setFeedback('');
     try {
-      localStorage.setItem(mascotPreference, document.body.dataset.mascot);
+      await api.storage.local.set({ showDuncan: ui.mascot.checked, bubbles: ui.bubbles.checked });
+      await syncPage();
     } catch {
-      // The current popup already reflects the choice.
+      setFeedback('Couldn’t save your settings. Please try again.');
     }
-  });
+  }
 
+  ui.mascot.addEventListener('change', changeSettings);
+  ui.bubbles.addEventListener('change', changeSettings);
   ui.inspect.addEventListener('click', runInspection);
   ui.copy.addEventListener('click', copyReport);
-  ui.about.addEventListener('toggle', () => {
-    ui.about.querySelector('summary').setAttribute('aria-label', ui.about.open ? 'Close help' : 'About this inspection');
-  });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && ui.about.open) {
+    const open = document.querySelector('details[open]');
+    if (event.key === 'Escape' && open) {
       event.preventDefault();
-      ui.about.open = false;
-      ui.about.querySelector('summary').focus();
+      open.open = false;
+      open.querySelector('summary').focus();
     }
   });
 

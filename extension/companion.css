@@ -1,0 +1,74 @@
+button {
+  all: unset;
+  position: absolute;
+  display: block;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  user-select: none;
+  filter: drop-shadow(0 2px 1px #21160f42);
+}
+button:focus-visible { outline: 2px solid #ad2633; outline-offset: 3px; }
+.speech {
+  position: absolute;
+  left: calc(100% + 6px);
+  width: max-content;
+  max-width: 220px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 2px solid #28201d;
+  border-radius: 18px;
+  background: #fffaf0;
+  box-shadow: 1px 3px 0 #28201d;
+  font: 600 15px/1.32 Georgia, serif;
+  color: #28201d;
+  text-align: left;
+  direction: ltr;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.speech:not([hidden]) { display: block; }
+.speech.left { left: auto; right: calc(100% + 6px); }
+.speech::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 14px;
+  width: 10px;
+  height: 10px;
+  border: solid #28201d;
+  border-width: 0 0 2px 2px;
+  transform: rotate(45deg);
+  background: inherit;
+}
+.speech.left::before { left: auto; right: -7px; transform: rotate(225deg); }
+:host(.preview-knight) button { width: 100%; inset: 0; }
+:host(.preview-knight) .speech { top: 8%; left: calc(100% + 12px); max-width: min(210px, 100vw - 150px); }
+.duncan-rig[data-perch] [data-part="shield"] { display: none; }
+.duncan-rig[data-perch] [data-part="shield-art"] { width: 250px; }
+.duncan-rig[data-perch][data-motion="block"] { --cycle: .8s; }
+.duncan-rig[data-perch][data-motion="block"] [data-part="shield"] {
+  display: block;
+  transform: translate(28px, -73px) rotate(-10deg) scale(1.4);
+  animation-name: raise-shield;
+}
+.duncan-rig[data-perch][data-motion="block"] [data-part="torso"] { animation-name: duck; }
+.duncan-rig[data-perch][data-motion="block"] [data-part="cloak"] { animation-name: sway; }
+@keyframes raise-shield {
+  0%, 100% { opacity: 0; transform: translate(-22px, 10px) rotate(-35deg) scale(.8); }
+  12%, 84% { opacity: 1; }
+  20% { transform: translate(34px, -78px) rotate(-6deg) scale(1.46); }
+  34%, 68% { transform: translate(23px, -66px) rotate(-12deg) scale(1.4); }
+}
+@keyframes duck {
+  0%, 100% { transform: none; }
+  20%, 65% { transform: translate(-5px, 22px) rotate(-7deg); }
+}
+@keyframes sway {
+  0%, 100% { transform: none; }
+  30%, 68% { transform: translate(-16px, 22px) rotate(5deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .speech { animation: speak 180ms cubic-bezier(.23,1,.32,1); }
+  @keyframes speak { from { opacity: 0; transform: translateY(4px); } }
+}

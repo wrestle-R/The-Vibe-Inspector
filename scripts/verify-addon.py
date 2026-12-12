@@ -16,7 +16,7 @@ parser.add_argument('--firefox', type=Path, help='Firefox binary (defaults to ge
 parser.add_argument('--driver-port', type=int, default=4444, help='Local geckodriver port')
 parser.add_argument('--upgrade-from', type=Path, help='Previously packaged add-on to upgrade in place')
 parser.add_argument('--check-companion', action='store_true', help='Test placement and dismissal on a dynamic page')
-parser.add_argument('--record-portraits', action='store_true', help='Capture sampled animation frames in the real toolbar popup')
+parser.add_argument('--record-jump', action='store_true', help='Capture Duncan hopping to a new spot')
 parser.add_argument('--check-site', action='store_true', help='Inspect the built website in next/out')
 parser.add_argument('--legacy-corpus', type=Path, help='Inspect the public pages in this JSON file')
 parser.add_argument('--archive', type=Path, help='ZIP to install instead of the current build')
@@ -28,7 +28,7 @@ manifest = json.loads((root / 'extension' / 'manifest.json').read_text(encoding=
 addon = (options.archive or root / 'dist' / f"trial-of-seven-vibes-{manifest['version']}.zip").resolve()
 if not addon.is_file():
     parser.error('Build the add-on first with python3 scripts/package.py')
-if options.check_site and not (root / 'dist' / 'site' / 'index.html').is_file():
+if options.check_site and not (root / 'next' / 'out' / 'index.html').is_file():
     parser.error('Build the website first with npm run build:site')
 server = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(SimpleHTTPRequestHandler, directory=root))
 Thread(target=server.serve_forever, daemon=True).start()
@@ -107,25 +107,6 @@ def capture(name):
     options.output.mkdir(parents=True, exist_ok=True)
     (options.output / (name + '.png')).write_bytes(base64.b64decode(data, validate=True))
 
-def capture_portrait_motion(motion):
-    if not options.record_portraits:
-        return
-    count = 20
-    for index in range(count):
-        frame = popup(f"""
-            const rig = document.querySelector('#portrait .duncan-rig[data-motion="{motion}"]');
-            if (!rig) return false;
-            const animations = rig.getAnimations({{ subtree: true }});
-            for (const step of animations) {{
-              step.pause();
-              step.currentTime = step.effect.getTiming().duration * {index / count};
-            }}
-            return animations.length > 0;
-        """)
-        assert frame, motion
-        capture(f'popup-{motion}-{index:02}')
-
-
 def eventually(operation, expected):
     until = monotonic() + 4
     while monotonic() < until:
@@ -164,14 +145,16 @@ def close_toolbar_popup():
 
 
 def verify_companion():
-    open_toolbar_popup(fixtures + '/duncan.html')
+    wd(path + '/moz/context', {'context': 'content'})
+    wd(path + '/url', {'url': fixtures + '/duncan.html'})
+    eventually(lambda: js("return !!document.querySelector('[data-trial-duncan]')"), True)
+    open_toolbar_popup()
     eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
     if not popup("return document.querySelector('#mascot').checked"):
-        click('.mascot-setting')
+        click('#mascot')
     click('#inspect')
     eventually(lambda: popup("return document.querySelector('#report').hidden"), False)
     assert popup("return document.querySelector('#points').textContent") == '0'
-    capture_portrait_motion('talk')
     close_toolbar_popup()
     wd(path + '/moz/context', {'context': 'content'})
 
@@ -193,9 +176,21 @@ def verify_companion():
         return getComputedStyle(host).pointerEvents === 'none'
             && document.elementFromPoint(rect.x + 2, rect.y + 2) !== host;
     ''')
+    x, y, width, height = original
+    wd(path + '/actions', {'actions': [{
+        'type': 'pointer', 'id': 'mouse', 'parameters': {'pointerType': 'mouse'}, 'actions': [
+            {'type': 'pointerMove', 'x': int(x + width / 2), 'y': int(y + height / 2), 'duration': 0},
+            {'type': 'pointerDown', 'button': 0}, {'type': 'pointerUp', 'button': 0},
+        ],
+    }]})
+    eventually(lambda: js("return document.activeElement.hasAttribute('data-trial-duncan')"), True)
+    sleep(.2)
+    image = wd(path + '/screenshot')
+    (options.output / 'duncan-shield.png').write_bytes(base64.b64decode(image, validate=True))
+    sleep(.65)
     js("document.getElementById('add').click()")
     eventually(lambda: bool(location()) and location() != original, True)
-    if options.record_portraits:
+    if options.record_jump:
         sleep(.2)
         image = wd(path + '/screenshot')
         (options.output / 'duncan-jump.png').write_bytes(base64.b64decode(image, validate=True))
@@ -243,7 +238,7 @@ def verify_companion():
 
     open_toolbar_popup()
     eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
-    click('.mascot-setting')
+    click('#mascot')
     close_toolbar_popup()
     wd(path + '/moz/context', {'context': 'content'})
     eventually(lambda: js("return !!document.querySelector('[data-trial-duncan]')"), False)
@@ -313,7 +308,7 @@ try:
         install(options.upgrade_from.resolve())
         open_toolbar_popup(fixtures + '/vibes.html')
         eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
-        click('.mascot-setting')
+        click('#mascot')
         eventually(lambda: popup("return document.querySelector('#mascot').checked"), False)
         close_toolbar_popup()
 
@@ -323,8 +318,15 @@ try:
         eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
         assert popup('return document.title') == 'Trial of Seven Vibes'
         assert popup("return document.querySelector('#mascot').checked") is False
-        click('.mascot-setting')
+        click('#mascot')
         eventually(lambda: popup("return document.querySelector('#mascot').checked"), True)
+        if not popup("return document.querySelector('#site-access').hidden"):
+            # Grant the new origin access only in this disposable test profile.
+            click('#grant')
+            prompt = "document.getElementById('addon-webext-permissions-notification')"
+            eventually(lambda: js(f"return !!{prompt}?.getClientRects().length"), True)
+            js(f"{prompt}.button.click()")
+            eventually(lambda: popup("return document.querySelector('#site-access').hidden"), True)
         close_toolbar_popup()
         print('Upgrade preserved the Duncan setting and add-on ID.', flush=True)
 
@@ -339,21 +341,20 @@ try:
             assert popup("return document.querySelector('#mascot').checked") is True
         if expected == '0':
             assert popup("return document.querySelector('#mascot').checked") is False
-            assert popup("return document.querySelector('#portrait').getClientRects().length") == 0
+            assert popup("return document.querySelectorAll('#portrait').length") == 0
         if expected is not None:
             click("#inspect")
             eventually(lambda: popup("return document.querySelector('#report').hidden ? document.body.dataset.state : document.querySelector('.score-number').textContent;"), expected + '%')
         if expected == '100':
             dimensions = popup("const rect = document.body.getBoundingClientRect(); return [rect.width, rect.height]")
-            assert dimensions[0] <= 270 and dimensions[1] <= 291, dimensions
+            assert 320 <= dimensions[0] <= 360 and dimensions[1] <= 480, dimensions
             capture('result')
-            capture_portrait_motion('joust')
             click('#copy')
             eventually(lambda: popup("return document.querySelector('#copy').textContent"), 'Copied')
             print('actual toolbar clipboard: copied', flush=True)
-            click('.mascot-setting')
+            click('#mascot')
             eventually(lambda: popup("return document.querySelector('#mascot').checked"), False)
-            assert popup("return document.querySelector('#portrait').getClientRects().length") == 0
+            assert popup("return document.querySelectorAll('#portrait').length") == 0
             assert popup("return document.querySelector('.score-number').textContent") == '100%'
             capture('mascot-off')
         print('actual toolbar popup:', url, expected if expected is not None else 'blocked', flush=True)
@@ -361,14 +362,14 @@ try:
     open_toolbar_popup(fixtures + '/medium.html')
     eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
     if not popup("return document.querySelector('#mascot').checked"):
-        click('.mascot-setting')
+        click('#mascot')
     click('#inspect')
     eventually(lambda: popup("return document.querySelector('#points').textContent"), '45')
-    assert popup("return document.querySelector('#portrait .duncan-rig').dataset.motion") == 'talk'
-    capture('folded-verdict')
-    capture_portrait_motion('talk')
+    click('#clues summary')
+    eventually(lambda: popup("return document.querySelector('#clues').open"), True)
+    capture('medium-clues')
     close_toolbar_popup()
-    print('The installed popup kept Duncan’s arms folded for a medium score.', flush=True)
+    print('The installed popup expanded its clues.', flush=True)
     open_toolbar_popup(fixtures + '/layout-only.html')
     eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
     click('#inspect')

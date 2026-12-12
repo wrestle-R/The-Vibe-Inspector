@@ -16,7 +16,7 @@
   --action: var(--accent);
   --action-hover: color-mix(in oklch, var(--accent), white 15%);
   --action-ink: oklch(0.252481 0.020643 251.6360);
-  --popup-width: 266px;
+  --popup-width: 348px;
   --sans: Atkinson, system-ui, sans-serif;
   --serif: Fraunces, Georgia, serif;
   font-family: var(--sans);

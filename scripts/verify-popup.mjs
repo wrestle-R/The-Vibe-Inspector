@@ -48,7 +48,11 @@ try {
       : { id: 8, url: 'https://' + hostname + '/private' };
     let runs = 0;
     const browser = {
-      tabs: { query: async () => [tab] },
+      tabs: { query: async () => [tab], sendMessage: async (_, message) => { window.__speech = message.line; return true; } },
+      storage: { local: {
+        get: async () => JSON.parse(localStorage.settings || '{}'),
+        set: async settings => { localStorage.settings = JSON.stringify(settings); },
+      } },
       scripting: { executeScript: async () => {
         runs++;
         if (mode === 'loading') await new Promise(() => {});
@@ -84,11 +88,11 @@ try {
   await open('loud');
   await popup.getByRole('heading', { name: 'Trial of Seven Vibes' }).waitFor();
   await popup.getByRole('button', { name: 'Inspect this page' }).waitFor();
-  await popup.locator('#portrait img').evaluate(image => image.decode());
+  assert.equal(await popup.locator('#portrait').count(), 0);
   await screenshot('ready');
   await popup.locator('#about summary').click();
   await popup.getByText('How Duncan decides').waitFor();
-  await popup.locator('#about summary[aria-label="Close help"]').waitFor();
+  await popup.locator('#about[open] summary').waitFor();
   await screenshot('help');
   await popup.keyboard.press('Escape');
   assert.equal(await popup.locator('#about').getAttribute('open'), null);
@@ -100,7 +104,7 @@ try {
   await verify('.score-number', '100%');
   await verify('#verdict', 'Nitpick has questions');
   const compactBounds = await popup.locator('body').boundingBox();
-  assert(compactBounds.width <= 270 && compactBounds.height <= 291);
+  assert(compactBounds.width === 348 && compactBounds.height <= 480);
   await screenshot('result');
 
   const mascot = popup.getByRole('switch', { name: 'Show Duncan' });
@@ -108,7 +112,7 @@ try {
   await mascot.focus();
   await popup.keyboard.press('Space');
   assert.equal(await mascot.isChecked(), false);
-  assert.equal(await popup.locator('#portrait').isVisible(), false);
+  assert.equal(await popup.locator('#bubbles').isDisabled(), true);
   await verify('.score-number', '100%');
   await verify('#verdict', 'Nitpick has questions');
   await screenshot('mascot-off');
@@ -117,9 +121,12 @@ try {
   assert.equal(await mascot.isChecked(), false);
   await popup.getByRole('button', { name: 'Inspect this page' }).click();
   await verify('.score-number', '100%');
-  assert.equal(await popup.locator('#portrait').isVisible(), false);
+  assert.equal(await popup.locator('#bubbles').isDisabled(), true);
   await mascot.check();
-  assert.equal(await popup.locator('#portrait').isVisible(), true);
+  const bubbles = popup.getByRole('switch', { name: 'Speech bubbles' });
+  assert.equal(await bubbles.isEnabled(), true);
+  await bubbles.uncheck();
+  await bubbles.check();
   const actionsBefore = await popup.locator('.actions').boundingBox();
   await popup.locator('#clues summary').click();
   assert.deepEqual(await popup.locator('.actions').boundingBox(), actionsBefore);
@@ -146,9 +153,7 @@ try {
   await open('medium');
   await popup.getByRole('button', { name: 'Inspect this page' }).click();
   await verify('#points', '45');
-  const folded = popup.locator('#portrait .duncan-rig[data-pose="knight"]');
-  assert.equal(await folded.locator('[data-part="folded-gloves"]').count(), 1);
-  assert.equal(await folded.locator('[data-part="sword-upper"], [data-part="shield-upper"]').count(), 0);
+  assert.match(await popup.evaluate(() => window.__speech), /^45%\. /);
   await screenshot('medium');
 
   await open('clipboard-error');
@@ -178,19 +183,16 @@ try {
   await open('long');
   await popup.keyboard.press('Tab');
   await popup.keyboard.press('Tab');
+  await popup.keyboard.press('Tab');
   assert.equal(await popup.evaluate(() => document.activeElement.id), 'inspect');
   await popup.keyboard.press('Enter');
   await verify('#points', '0');
   assert(await popup.evaluate(() => document.documentElement.scrollWidth <= 280));
   await screenshot('narrow', false);
-  await popup.keyboard.press('Shift+Tab');
-  assert.equal(await popup.evaluate(() => document.activeElement.parentElement.id), 'about');
+  await popup.locator('#about summary').focus();
   await popup.keyboard.press('Enter');
-  await popup.locator('#about summary[aria-label="Close help"]').waitFor();
-  const panel = await popup.locator('.about-panel').boundingBox();
-  const masthead = await popup.locator('.masthead').boundingBox();
-  const main = await popup.locator('main').boundingBox();
-  assert(panel.y >= masthead.y + masthead.height && panel.y + panel.height <= main.y);
+  await popup.locator('#about[open] summary').waitFor();
+  assert(await popup.evaluate(() => document.documentElement.scrollWidth <= 280));
   await screenshot('narrow-help', false);
   await popup.keyboard.press('Escape');
   await open('loud');
@@ -204,6 +206,8 @@ try {
   assert(await popup.evaluate(() => document.documentElement.scrollWidth <= 280));
   await screenshot('narrow-clues', false);
 
+  await popup.locator('#about summary').click();
+  assert.equal(await popup.locator('#clues').getAttribute('open'), null);
   assert.deepEqual(errors, []);
   assert(requests.every(url => url.startsWith(base + '/')));
   console.log('Passed Firefox rendering, real page signals, popup states, keyboard, mascot preference, copy UI, and local-only requests.');

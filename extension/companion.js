@@ -1,4 +1,5 @@
-// This function also runs by value in the extension's isolated world.
+import { companionModel } from './rig.js';
+
 export function placeDuncan(model, target) {
   function renderRig() {
     const rig = document.createElement('span');
@@ -37,40 +38,97 @@ export function placeDuncan(model, target) {
     return rig;
   }
 
-  if (target instanceof Element) {
-    const rig = renderRig();
-    target.replaceChildren(rig);
-    return rig;
-  }
+  const rig = renderRig();
+  target.replaceChildren(rig);
+  return rig;
+}
 
-  const key = '__trialOfSevenVibesDuncan';
-  if (!model) {
-    globalThis[key]?.dispose();
-    return;
-  }
-  const { expectedUrl, styles } = target;
-  if (location.href.split('#')[0] !== expectedUrl || !document.body) return;
-  if (globalThis[key]) {
-    globalThis[key].schedule();
-    return;
-  }
+export async function loadCompanion() {
+  const styles = await Promise.all(['rig.css', 'rig-jump.css', 'companion.css'].map(async file => {
+    const response = await fetch(new URL(file, import.meta.url));
+    if (!response.ok) throw new Error('Could not load ' + file);
+    return response.text();
+  }));
+  return (preview) => mountCompanion(styles.join('\n'), preview);
+}
 
-  const host = document.createElement('div');
+// The sample places the same button and speech in the site's demo, outside its toolbar iframe.
+function mountCompanion(styles, preview) {
+  const doc = preview?.ownerDocument ?? document;
+  const host = doc.createElement('div');
   host.setAttribute('data-trial-duncan', '');
-  host.setAttribute('aria-hidden', 'true');
+  const shadow = host.attachShadow({ mode: preview ? 'open' : 'closed' });
+  const sheet = new doc.defaultView.CSSStyleSheet();
+  sheet.replaceSync(styles);
+  shadow.adoptedStyleSheets = [sheet];
+  const button = doc.createElement('button');
+  button.type = 'button';
+  button.setAttribute('aria-label', 'Tap Sir Duncan to raise his shield');
+  const rig = placeDuncan(companionModel(), button);
+  rig.setAttribute('data-perch', '');
+  const bubble = doc.createElement('span');
+  bubble.className = 'speech';
+  bubble.setAttribute('role', 'status');
+  shadow.append(button, bubble);
+  const replies = ['Missed me!', 'That’s what the shield is for.', 'Egg, write that down.', 'Try the horse. Actually, don’t.'];
+  let taps = 0;
+  let aside = 0;
+  const remarks = ['Mind the cloak.', 'Any suspicious gradients?', 'Egg’s got the quill. Ready when you are.'];
+  let dismiss;
+  let recover;
+  let speech = true;
+
+  function say(text) {
+    clearTimeout(dismiss);
+    bubble.hidden = !speech;
+    bubble.textContent = speech ? text : '';
+    if (!speech) return;
+    if (rig.dataset.motion !== 'block') {
+      rig.dataset.motion = 'talk';
+      for (const animation of rig.getAnimations({ subtree: true })) animation.currentTime = 0;
+    }
+    if (!preview) dismiss = setTimeout(() => { bubble.hidden = true; }, 8500);
+  }
+
+  function greet() {
+    if (speech && bubble.hidden) say(remarks[aside++ % remarks.length]);
+  }
+  button.addEventListener('pointerenter', greet);
+  button.addEventListener('focus', greet);
+  button.addEventListener('click', event => {
+    event.stopPropagation();
+    clearTimeout(recover);
+    rig.dataset.motion = 'block';
+    for (const animation of rig.getAnimations({ subtree: true })) animation.currentTime = 0;
+    say(replies[taps++ % replies.length]);
+    recover = setTimeout(() => { rig.dataset.motion = 'idle'; }, 800);
+  });
+
+  function update({ bubbles, line }) {
+    speech = bubbles;
+    if (!speech) {
+      bubble.hidden = true;
+      bubble.textContent = '';
+    } else if (line || !bubble.textContent) {
+      say(line || 'Sir Duncan, at your service. Tap me to test my shield.');
+    }
+  }
+  function remove() {
+    clearTimeout(recover);
+    clearTimeout(dismiss);
+    host.remove();
+  }
+  if (preview) {
+    host.className = 'preview-knight';
+    preview.append(host);
+    return { update, dispose: remove };
+  }
+
   for (const [property, value] of Object.entries({
     all: 'initial', display: 'block', position: 'fixed', left: '0px', top: '0px',
     'pointer-events': 'none', margin: '0', padding: '0', border: '0',
-    'z-index': '2147483647', visibility: 'hidden', contain: 'strict',
+    'z-index': '2147483647', visibility: 'hidden', contain: 'layout style size',
   })) host.style.setProperty(property, value, 'important');
-  const rig = renderRig();
-  rig.setAttribute('data-perch', '');
-  const shadow = host.attachShadow({ mode: 'closed' });
-  // A constructed sheet avoids external requests and works with strict page CSP.
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(styles);
-  shadow.adoptedStyleSheets = [sheet];
-  shadow.append(rig);
   document.documentElement.append(host);
 
   const obstacle = 'a[href],button,input,select,textarea,summary,label,audio,[role="button"],[role="link"],[role="img"],[role="menu"],[role="toolbar"],[tabindex],img,svg,video,iframe,object,embed,canvas,dialog,[role="dialog"],[contenteditable]:not([contenteditable="false"])';
@@ -131,7 +189,7 @@ export function placeDuncan(model, target) {
     // Probe late-rendered content and page chrome even when the bounded walk did not reach them.
     for (const y of [box.top + 2, box.top + height / 2, box.bottom - 2]) {
       for (const x of [box.left + 2, box.left + width / 2, box.right - 2]) {
-        const hit = document.elementFromPoint(x, y);
+        const hit = document.elementsFromPoint(x, y).find(element => element !== host);
         if (!hit || hit.closest(obstacle)) return false;
         for (let node = hit; node && node !== document.body; node = node.parentElement) {
           const style = getComputedStyle(node);
@@ -159,15 +217,22 @@ export function placeDuncan(model, target) {
     const top = view.top + edge;
     const right = view.right - edge;
     const bottom = view.bottom - edge;
-    const maxWidth = Math.min(72, Math.floor((bottom - top) / 13), Math.floor((right - left) / 12));
-    const rects = obstaclesIn(view);
-    const sizes = [72, 60, 50, 42, 34, 26, 20].filter(size => size <= Math.max(26, maxWidth));
+    const maxWidth = Math.min(84, Math.floor((bottom - top) / 9), Math.floor((right - left) / 7));
+    // Probe the gutters first so scrolling an article doesn't require walking its DOM.
+    let rects;
+    const sizes = [84, 72, 60, 50, 42, 34, 26, 20].filter(size => size <= Math.max(26, maxWidth));
     for (const size of sizes) {
       const width = Math.ceil(size * 180 / 137);
       const height = Math.ceil(size * 440 / 137);
       if (width > right - left || height > bottom - top) continue;
       if (position?.size === size && position.x >= left && position.x + width <= right
-        && position.y >= top && position.y + height <= bottom && hasRoom(position, rects)) return position;
+        && position.y >= top && position.y + height <= bottom && hasRoom(position, rects ?? [])) return position;
+
+      for (const x of [right - width, left]) {
+        const corner = { x, y: bottom - height, width, height, size };
+        if (hasRoom(corner, rects ?? [])) return corner;
+      }
+      rects ??= obstaclesIn(view);
 
       // Sweep upward along the margins and the edges of content. Start
       // with the lowest open slot to keep the reading area clear.
@@ -190,13 +255,23 @@ export function placeDuncan(model, target) {
         if (hasRoom(spot, rects)) return spot;
       }
     }
+    // Dense pages can have no blank margin. Stay small and avoid covering controls.
+    const width = 48, height = 118;
+    for (const x of [right - width, left]) {
+      for (const y of [bottom - height, top, (top + bottom - height) / 2]) {
+        if (x < left || y < top || x + width > right || y + height > bottom) continue;
+        const blocked = [0.2, 0.5, 0.8].some(fraction => {
+          const hit = document.elementsFromPoint(x + width / 2, y + height * fraction).find(el => el !== host);
+          return !hit || hit.closest(obstacle) || getComputedStyle(hit).position === 'fixed';
+        });
+        if (!blocked) return { x, y, width, height, size: 36 };
+      }
+    }
   }
 
   function settle() {
-    if (!host.isConnected || !document.body) {
-      dispose();
-      return;
-    }
+    if (!document.body) return;
+    if (!host.isConnected) document.documentElement.append(host);
     const left = visualViewport?.offsetLeft ?? 0;
     const top = visualViewport?.offsetTop ?? 0;
     const modal = document.querySelector(':modal, [aria-modal="true"]');
@@ -216,9 +291,9 @@ export function placeDuncan(model, target) {
     if (position?.size !== next.size) {
       host.style.setProperty('width', next.width + 'px', 'important');
       host.style.setProperty('height', next.height + 'px', 'important');
-      rig.style.width = next.size + 'px';
-      rig.style.marginLeft = (next.width - next.size) / 2 + 'px';
-      rig.style.marginTop = next.size * 56 / 137 + 'px';
+      button.style.width = next.size + 'px';
+      button.style.left = (next.width - next.size) / 2 + 'px';
+      button.style.top = next.size * 56 / 137 + 'px';
     }
     if (position !== next) {
       host.style.setProperty('left', next.x + 'px', 'important');
@@ -226,9 +301,13 @@ export function placeDuncan(model, target) {
     }
     const faceLeft = next.x + next.width / 2 > (view.left + view.right) / 2;
     rig.style.transform = faceLeft ? 'scaleX(-1)' : 'none';
+    bubble.classList.toggle('left', faceLeft);
+    const space = faceLeft ? next.x - view.left : view.right - next.x - next.width;
+    bubble.style.maxWidth = Math.max(0, Math.min(220, space - 14)) + 'px';
+    bubble.style.top = Math.max(view.top - next.y + 4, Math.min(next.size * .45, view.bottom - next.y - 165)) + 'px';
     position = next;
     if (host.style.visibility !== 'visible') host.style.setProperty('visibility', 'visible', 'important');
-    if (moved && !reduceMotion.matches) rig.dataset.motion = 'jump';
+    if (moved && !reduceMotion.matches && rig.dataset.motion !== 'block') rig.dataset.motion = 'jump';
   }
 
   function schedule() {
@@ -243,8 +322,7 @@ export function placeDuncan(model, target) {
   }
 
   const observer = new MutationObserver(records => {
-    if (!host.isConnected) dispose();
-    else if (records.some(record => record.target !== host)) schedule();
+    if (records.some(record => record.target !== host)) schedule();
   });
   const resize = new ResizeObserver(schedule);
   function dispose() {
@@ -253,11 +331,9 @@ export function placeDuncan(model, target) {
     events.abort();
     clearTimeout(timer);
     cancelAnimationFrame(frame);
-    host.remove();
-    delete globalThis[key];
+    remove();
   }
 
-  globalThis[key] = { schedule, dispose };
   observer.observe(document.body, {
     childList: true, subtree: true, characterData: true,
     attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-modal'],
@@ -280,6 +356,6 @@ export function placeDuncan(model, target) {
     else schedule();
   }, listener);
   reduceMotion.addEventListener('change', () => { rig.dataset.motion = 'idle'; }, listener);
-  window.addEventListener('pagehide', dispose, { ...listener, once: true });
   settle();
+  return { update, dispose };
 }

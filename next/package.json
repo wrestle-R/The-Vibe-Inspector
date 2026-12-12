@@ -1,0 +1,17 @@
+{
+  "name": "trial-of-seven-vibes-website",
+  "private": true,
+  "scripts": {
+    "dev": "python3 scripts/prepare.py && next dev",
+    "build": "python3 scripts/prepare.py && next build",
+    "test": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  }
+}

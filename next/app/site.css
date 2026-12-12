@@ -1,6 +1,6 @@
 @font-face {
   font-family: Fraunces;
-  src: url("assets/fraunces.woff2") format("woff2");
+  src: url("../public/assets/fraunces.woff2") format("woff2");
   font-weight: 600 750;
   font-display: swap;
 }

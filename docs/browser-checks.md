@@ -46,9 +46,11 @@ Compare scanner performance with `node scripts/bench-scan.mjs 718fc96`. It check
 
 Build the static output and run the website checks in Firefox and Chromium:
 
-    python3 scripts/build-site.py
+    npm --prefix next ci
+    npm run build:site
+    cd next
     npx playwright install firefox chromium
-    node scripts/verify-site.mjs
+    npm test -- ../artifacts/site
 
 The checks cover six viewport widths, downloads, install instructions, reduced motion, keyboard dismissal, and the sample popup. Screenshots go to `artifacts/site/`.
 

@@ -6,11 +6,11 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const playwright = require(process.env.VIBE_PLAYWRIGHT_MODULE || 'playwright');
-const dist = fileURLToPath(new URL('../dist/site', import.meta.url));
-const output = process.argv[2] || 'artifacts/site';
+const dist = fileURLToPath(new URL('../out', import.meta.url));
+const output = process.argv[2] || fileURLToPath(new URL('../../artifacts/site', import.meta.url));
 const engineNames = process.argv.slice(3);
 const viewports = [[1440, 900], [1024, 768], [768, 1024], [641, 900], [390, 844], [320, 640]];
-const expectedZip = await readFile(new URL('../dist/site/trial-of-seven-vibes.zip', import.meta.url));
+const expectedZip = await readFile(new URL('../out/trial-of-seven-vibes.zip', import.meta.url));
 await mkdir(output, { recursive: true });
 const server = spawn('python3', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1'], { cwd: dist });
 

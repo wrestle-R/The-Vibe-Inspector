@@ -6,6 +6,6 @@
   "scripts": {
     "test": "node --test",
     "build": "python3 scripts/package.py",
-    "build:site": "python3 scripts/build-site.py"
+    "build:site": "npm --prefix next run build"
   }
 }

@@ -17,7 +17,7 @@ parser.add_argument('--driver-port', type=int, default=4444, help='Local geckodr
 parser.add_argument('--upgrade-from', type=Path, help='Previously packaged add-on to upgrade in place')
 parser.add_argument('--check-companion', action='store_true', help='Test placement and dismissal on a dynamic page')
 parser.add_argument('--record-portraits', action='store_true', help='Capture sampled animation frames in the real toolbar popup')
-parser.add_argument('--check-site', action='store_true', help='Inspect the built website in dist/site')
+parser.add_argument('--check-site', action='store_true', help='Inspect the built website in next/out')
 parser.add_argument('--legacy-corpus', type=Path, help='Inspect the public pages in this JSON file')
 parser.add_argument('--archive', type=Path, help='ZIP to install instead of the current build')
 parser.add_argument('--quiet-verdict', help='Require this verdict on every successfully tested legacy page')
@@ -29,7 +29,7 @@ addon = (options.archive or root / 'dist' / f"trial-of-seven-vibes-{manifest['ve
 if not addon.is_file():
     parser.error('Build the add-on first with python3 scripts/package.py')
 if options.check_site and not (root / 'dist' / 'site' / 'index.html').is_file():
-    parser.error('Build the website first with python3 scripts/build-site.py')
+    parser.error('Build the website first with npm run build:site')
 server = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(SimpleHTTPRequestHandler, directory=root))
 Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{server.server_port}'
@@ -377,7 +377,7 @@ try:
     close_toolbar_popup()
     print('The layout-only control was dismissed.', flush=True)
     if options.check_site:
-        open_toolbar_popup(base + '/dist/site/')
+        open_toolbar_popup(base + '/next/out/')
         eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
         click('#inspect')
         eventually(lambda: popup("return document.querySelector('#verdict').textContent"), 'Russel doesnt vibecode')

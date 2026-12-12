@@ -7,9 +7,10 @@ Trial of Seven Vibes counts visible design clichés. The thing under test is whe
 Use Firefox desktop and the built ZIP. Start at the top of each page at 100% zoom. Record the Firefox version, viewport, scroll position, and build. A different viewport, an updated site, or a cookie banner can change the sample.
 
     node --test
-    python3 scripts/build-site.py
+    npm --prefix next ci
+    npm run build:site
     node scripts/verify-popup.mjs
-    node scripts/verify-site.mjs
+    npm --prefix next test -- ../artifacts/site
 
 Use geckodriver for the real toolbar test. The [browser checks](browser-checks.md) explain the setup.
 

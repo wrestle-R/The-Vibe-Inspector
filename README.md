@@ -11,8 +11,9 @@ The Firefox add-on is **Trial of Seven Vibes**. Open **about:debugging** in Fire
 
 [Popup screenshot](docs/firefox-popup.png) · [Scoring test plan](docs/scoring-test-plan.md) · [Older pages tested](docs/pre-ai-results.md)
 
-    node --test
-    python3 scripts/build-site.py
-    python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site
+[Try the sample scan](https://wrestle-r.github.io/The-Vibe-Inspector/) or run the [Next.js site](next/) locally.
 
-Open the site at http://127.0.0.1:8000. The unsigned Firefox ZIP is in dist/. See [browser checks](docs/browser-checks.md) for the real toolbar tests.
+    npm --prefix next ci
+    npm --prefix next run dev
+
+The unsigned Firefox ZIP is built into `dist/` by `python3 scripts/package.py`. See the [browser checks](docs/browser-checks.md) for the real toolbar tests.

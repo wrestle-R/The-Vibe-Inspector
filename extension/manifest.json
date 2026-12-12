@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Trial of Seven Vibes",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "I sent Sir Duncan and Nitpick to count design clichés. They came back with a score and some opinions.",
   "permissions": [
     "activeTab",

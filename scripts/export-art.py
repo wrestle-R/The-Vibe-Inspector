@@ -1,4 +1,4 @@
-"""Export individual popup poses from the original Duncan illustration sheets."""
+"""Export the extension icons and individual Duncan poses."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -44,9 +44,9 @@ def main():
         output.mkdir(parents=True, exist_ok=True)
         pose.save(output / f'duncan-{name}.webp', quality=91, method=6)
 
-    helmet = Image.open(ART / "helmet.png").convert("RGBA")
+    crest = Image.open(ART / "crest.png").convert("RGBA")
     for size in (16, 32, 48, 96, 128):
-        helmet.resize((size, size), Image.Resampling.LANCZOS).save(OUT / f"icon-{size}.png")
+        crest.resize((size, size), Image.Resampling.LANCZOS).save(OUT / f"icon-{size}.png")
 
 
 if __name__ == '__main__':

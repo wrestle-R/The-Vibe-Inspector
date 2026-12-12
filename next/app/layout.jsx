@@ -1,7 +1,7 @@
 import { sitePath } from '../site-path.js';
 import './site.css';
 
-const description = 'I sent a knight to count design clichés. He came back with a score and some opinions.';
+const description = 'Sir Duncan the Critic checks the page for seven design clichés and delivers a score out of 100. Try a sample verdict or download the extension for Chrome and Firefox.';
 
 export const metadata = {
   title: 'Trial of Seven Vibes · A browser extension for Firefox and Chrome',
@@ -15,7 +15,7 @@ export const metadata = {
   },
 };
 
-export const viewport = { themeColor: '#081524' };
+export const viewport = { themeColor: '#09151e' };
 
 export default function RootLayout({ children }) {
   return (

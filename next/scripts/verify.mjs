@@ -44,9 +44,12 @@ try {
       await page.goto(base);
       await page.evaluate(() => document.fonts.ready);
       assert.match(await page.title(), /^Trial of Seven Vibes/);
-      await page.getByText('Sir Duncan the Critic checks a webpage', { exact: false }).waitFor();
-      await page.getByRole('heading', { name: 'I sent a knight. He has notes.' }).waitFor();
+      await page.getByText('Sir Duncan the Critic scores websites', { exact: false }).waitFor();
+      await page.getByRole('heading', { name: 'Put the web on trial.' }).waitFor();
       await page.locator('.travellers').evaluate(image => image.decode());
+      assert.equal(await page.locator('a svg:not(.crest)').count(), 0);
+      assert.doesNotMatch((await page.locator('a, button').allTextContents()).join(''), /[→↗↓]/);
+      assert.equal(await page.locator('.scroll text').textContent(), '71%');
 
       for (const [width, height] of viewports) {
         await page.setViewportSize({ width, height });
@@ -54,10 +57,11 @@ try {
         const layout = await page.evaluate(() => {
           const hero = document.querySelector('.travellers');
           const action = document.querySelector('.hero-actions').getBoundingClientRect();
-          const headline = document.querySelector('.hero h1 em').getBoundingClientRect();
+          const headline = document.querySelector('.hero h1').getBoundingClientRect();
+          const ornament = document.querySelector('.flourish').getBoundingClientRect();
           const art = hero.parentElement.getBoundingClientRect();
           return {
-            separated: headline.right <= art.left || headline.bottom <= art.top,
+            separated: (headline.right <= art.left && ornament.right <= art.left) || headline.bottom <= art.top,
             overflow: document.documentElement.scrollWidth > innerWidth,
             art: hero.getBoundingClientRect().width > 0 && hero.naturalWidth > 0,
             actionVisible: action.top >= 0 && action.bottom <= innerHeight,
@@ -124,6 +128,9 @@ try {
         assert.equal(download.suggestedFilename(), file);
         assert.deepEqual(await readFile(await download.path()), await readFile(new URL('../out/' + file, import.meta.url)));
       }
+      await page.getByRole('button', { name: /Open the sample scan/ }).click();
+      await frame.getByText('71%', { exact: true }).waitFor();
+      await dialog.getByRole('button', { name: 'Close sample scan' }).click();
       await page.getByRole('button', { name: 'Install guide' }).click();
       await install.getByText('about:debugging').waitFor();
       await install.getByText('chrome://extensions').waitFor();

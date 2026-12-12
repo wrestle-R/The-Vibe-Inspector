@@ -60,7 +60,7 @@ export function Kingdom({ children }) {
       <header className="nav" data-day={day}>
         <a className="skip-link" href="#main">Skip to content</a>
         <div className="brand">
-          <Image src={sitePath('popup/assets/icon-128.png')} alt="" width={43} height={43} />
+          <Image src={sitePath('popup/assets/icon-128.png?crest')} alt="" width={43} height={43} />
           <span>A browser extension</span>
         </div>
         <nav aria-label="Main">

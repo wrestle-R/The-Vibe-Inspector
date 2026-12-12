@@ -6,7 +6,7 @@ const description = 'Sir Duncan the Critic checks the page for seven design clic
 export const metadata = {
   title: 'Trial of Seven Vibes · A browser extension for Firefox and Chrome',
   description,
-  icons: { icon: sitePath('popup/assets/icon-128.png') },
+  icons: { icon: sitePath('popup/assets/icon-128.png?crest') },
   openGraph: {
     title: 'Trial of Seven Vibes',
     description,

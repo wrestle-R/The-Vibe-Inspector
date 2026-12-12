@@ -44,15 +44,9 @@ def main():
         output.mkdir(parents=True, exist_ok=True)
         pose.save(output / f'duncan-{name}.webp', quality=91, method=6)
 
-    helmet = extract('duncan-25/02-reactions.png', (891, 26, 999, 153))
-    for size in (16, 32, 48, 96):
-        canvas = Image.new('RGBA', (size, size))
-        shield = ImageDraw.Draw(canvas)
-        shield.rounded_rectangle((0, 0, size - 1, size - 1), radius=round(size * .22), fill='#20392d')
-        helmet_icon = helmet.copy()
-        helmet_icon.thumbnail((round(size * .76), round(size * .76)), Image.Resampling.LANCZOS)
-        canvas.alpha_composite(helmet_icon, ((size - helmet_icon.width) // 2, (size - helmet_icon.height) // 2))
-        canvas.save(OUT / f'icon-{size}.png')
+    helmet = Image.open(ART / "helmet.png").convert("RGBA")
+    for size in (16, 32, 48, 96, 128):
+        helmet.resize((size, size), Image.Resampling.LANCZOS).save(OUT / f"icon-{size}.png")
 
 
 if __name__ == '__main__':

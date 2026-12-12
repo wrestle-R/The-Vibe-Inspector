@@ -9,7 +9,7 @@ const playwright = require(process.env.VIBE_PLAYWRIGHT_MODULE || 'playwright');
 const dist = fileURLToPath(new URL('../out', import.meta.url));
 const output = process.argv[2] || fileURLToPath(new URL('../../artifacts/site', import.meta.url));
 const engineNames = process.argv.slice(3);
-const viewports = [[1440, 900], [1366, 768], [1280, 720], [1201, 800], [1024, 768], [861, 680], [768, 1024], [701, 900], [641, 900], [390, 844], [320, 568]];
+const viewports = [[2560, 1080], [1920, 1080], [1440, 900], [1366, 768], [1280, 720], [1201, 800], [1024, 768], [861, 680], [820, 1180], [768, 1024], [701, 900], [641, 900], [390, 844], [375, 667], [320, 568]];
 const downloads = [
   ['Firefox', 'trial-of-seven-vibes.zip'],
   ['Chrome', 'trial-of-seven-vibes-chrome.zip'],
@@ -56,18 +56,17 @@ try {
         'https://russel.is-a.dev/');
       assert.doesNotMatch((await page.locator('a, button').allTextContents()).join(''), /[→↗↓]/);
       assert.equal(await page.getByRole('group', { name: 'Character animations' }).count(), 0);
-      await page.locator('main img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+      await page.locator('.landscape').evaluateAll(images => Promise.all(images.map(image => image.decode())));
       for (const [width, height] of viewports) {
         await page.setViewportSize({ width, height });
         const layout = await page.evaluate(() => {
           const box = selector => document.querySelector(selector).getBoundingClientRect();
-          const art = box('main img');
+          const art = box('.travellers');
           const [firefox, chrome] = [...document.querySelectorAll('main a[download]')].map(link => link.getBoundingClientRect());
           return {
-            separated: innerWidth <= 860
-              ? box('main p').bottom <= art.top && art.bottom <= firefox.top
-              : chrome.right < art.left && box('main p').right < art.left + art.width * .08
-                && box('h1').bottom < box('main p').top && box('main p').bottom < firefox.top,
+            separated: box('h1').bottom <= box('main p').top && box('main p').bottom <= firefox.top
+              && firefox.bottom <= box('.sample').top && box('.sample').bottom < art.top,
+            header: box('.nav').bottom < box('h1').top && box('.brand').right < box('nav').left,
             fits: document.documentElement.scrollWidth <= innerWidth,
             visible: art.width > 0 && art.height > 0 && firefox.top > 0 && chrome.bottom <= innerHeight,
             downloads: firefox.top === chrome.top && firefox.right < chrome.left && firefox.height >= 44,
@@ -75,7 +74,7 @@ try {
           };
         });
         for (const [check, result] of Object.entries(layout)) assert(result, engine + ' ' + width + 'px: ' + check);
-        if (engine === 'chromium' && [1440, 390].includes(width)) {
+        if (engine === 'chromium' && [2560, 1440, 390, 320].includes(width)) {
           await page.screenshot({ path: output + '/' + engine + '-' + width + '.png', fullPage: true });
         }
       }
@@ -83,15 +82,42 @@ try {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.reload();
-      await court.locator('img').evaluate(img => img.decode());
+      await page.locator('.night').evaluate(img => img.decode());
       await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)));
+      const canvas = page.locator('.scene canvas');
+      const pixels = () => canvas.evaluate(el => el.toDataURL());
+      const initial = await pixels();
+      await page.mouse.move(100, 300);
+      await page.mouse.click(100, 300);
+      await page.waitForTimeout(120);
+      assert.notEqual(await pixels(), initial, 'The sky reacts to input');
+      await page.getByRole('button', { name: 'Switch to night' }).click();
+      const complete = () => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+      await page.locator('main[data-day=false]').waitFor();
+      if (engine === 'chromium') {
+        await page.waitForTimeout(540);
+        await page.screenshot({ path: output + '/eclipse.png' });
+      }
+      await complete();
+      assert(await page.locator('.night').isVisible());
+      if (engine === 'chromium') await page.screenshot({ path: output + '/night.png' });
+      await page.getByRole('button', { name: 'Pause animation' }).click();
+      const paused = await pixels();
+      await page.mouse.move(150, 300);
+      await page.waitForTimeout(120);
+      assert.equal(await pixels(), paused, 'Pause stops the sky');
+      await page.getByRole('button', { name: 'Switch to day' }).click();
+      await page.locator('main[data-day=true]').waitFor();
+      await page.getByRole('button', { name: 'Play animation' }).click();
+      await page.reload();
+      await complete();
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Skip to content');
       await page.keyboard.press('Enter');
       assert.equal(await page.evaluate(() => location.hash), '#main');
 
       await page.setViewportSize({ width: 390, height: 844 });
-      for (const target of [court, page.getByRole('link', { name: 'Download for Firefox' }),
+      for (const target of [page.getByRole('link', { name: 'Download for Firefox' }),
         page.getByRole('link', { name: 'Download for Chrome' }), demoTrigger]) {
         await page.keyboard.press('Tab');
         assert(await target.evaluate(el => el === document.activeElement), 'Tab follows the cover reading order');
@@ -196,7 +222,7 @@ try {
       assert.equal(await installTrigger.evaluate(el => el === document.activeElement), true);
       assert.deepEqual(errors, []);
       assert(requests.every(url => url.startsWith(base + '/')));
-      console.log(engine + ': passed ' + viewports.length + ' viewport layouts, keyboard, demo, clipboard, mascot, install guide, and both ZIP downloads.');
+      console.log(engine + ': passed ' + viewports.length + ' viewport layouts, eclipse, sky, pause, keyboard, demo, clipboard, mascot, install guide, and both ZIP downloads.');
     } finally {
       await browser.close();
     }

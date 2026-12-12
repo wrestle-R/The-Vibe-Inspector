@@ -9,7 +9,7 @@ const playwright = require(process.env.VIBE_PLAYWRIGHT_MODULE || 'playwright');
 const dist = fileURLToPath(new URL('../out', import.meta.url));
 const output = process.argv[2] || fileURLToPath(new URL('../../artifacts/site', import.meta.url));
 const engineNames = process.argv.slice(3);
-const viewports = [[1440, 900], [1024, 768], [768, 1024], [641, 900], [390, 844], [320, 640]];
+const viewports = [[1440, 900], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [701, 900], [641, 900], [390, 844], [320, 568]];
 const downloads = [
   ['Firefox', 'trial-of-seven-vibes.zip'],
   ['Chrome', 'trial-of-seven-vibes-chrome.zip'],
@@ -44,61 +44,66 @@ try {
       await page.goto(base);
       await page.evaluate(() => document.fonts.ready);
       assert.match(await page.title(), /^Trial of Seven Vibes/);
-      await page.getByText('Sir Duncan the Critic scores websites', { exact: false }).waitFor();
-      await page.getByRole('heading', { name: 'Put the web on trial.' }).waitFor();
-      await page.locator('.travellers').evaluate(image => image.decode());
-      assert.equal(await page.locator('a svg:not(.crest)').count(), 0);
+      await page.getByRole('heading', { name: 'Trial of Seven Vibes', level: 1 }).waitFor();
+      const court = page.getByRole('button', { name: /Open the sample scan/ });
+      const demoTrigger = page.getByRole('button', { name: 'Try a sample scan' });
+      const installTrigger = page.getByRole('button', { name: 'Install guide' });
+      await page.getByText('Scans stay in your browser').waitFor();
+      assert.equal(await page.getByRole('link', { name: 'GitHub' }).getAttribute('href'),
+        'https://github.com/wrestle-R/The-Vibe-Inspector');
+      assert.equal(await page.getByRole('link', { name: /Russel Daniel Paul/ }).getAttribute('href'),
+        'https://russel.is-a.dev/');
       assert.doesNotMatch((await page.locator('a, button').allTextContents()).join(''), /[→↗↓]/);
-      assert.equal(await page.locator('.scroll text').textContent(), '71%');
-
+      assert.equal(await page.getByRole('group', { name: 'Character animations' }).count(), 0);
+      await page.locator('main img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
       for (const [width, height] of viewports) {
         await page.setViewportSize({ width, height });
-        await page.locator('.travellers').evaluate(image => image.decode());
         const layout = await page.evaluate(() => {
-          const hero = document.querySelector('.travellers');
-          const action = document.querySelector('.hero-actions').getBoundingClientRect();
-          const headline = document.querySelector('.hero h1').getBoundingClientRect();
-          const ornament = document.querySelector('.flourish').getBoundingClientRect();
-          const art = hero.parentElement.getBoundingClientRect();
+          const box = selector => document.querySelector(selector).getBoundingClientRect();
+          const art = box('main img');
+          const [firefox, chrome] = [...document.querySelectorAll('main a[download]')].map(link => link.getBoundingClientRect());
           return {
-            separated: (headline.right <= art.left && ornament.right <= art.left) || headline.bottom <= art.top,
-            overflow: document.documentElement.scrollWidth > innerWidth,
-            art: hero.getBoundingClientRect().width > 0 && hero.naturalWidth > 0,
-            actionVisible: action.top >= 0 && action.bottom <= innerHeight,
-            motion: hero.getAnimations({ subtree: true }).length,
+            separated: box('main p').bottom <= art.top && art.bottom <= firefox.top,
+            fits: document.documentElement.scrollWidth <= innerWidth,
+            visible: art.width > 0 && art.height > 0 && firefox.top > 0 && chrome.bottom <= innerHeight,
+            downloads: firefox.top === chrome.top && firefox.right < chrome.left && firefox.height >= 44,
+            reducedMotion: document.getAnimations().length === 0,
           };
         });
-        assert.deepEqual(layout, { separated: true, overflow: false, art: true, actionVisible: true, motion: 0 });
-        const [firefox, chrome] = await page.locator('.hero-actions a').evaluateAll(links =>
-          links.map(link => link.getBoundingClientRect().top)
-        );
-        assert.equal(firefox, chrome, 'Browser downloads share a row at ' + width + 'px');
-        await page.screenshot({ path: output + '/' + engine + '-' + width + '.png', fullPage: true });
+        for (const [check, result] of Object.entries(layout)) assert(result, engine + ' ' + width + 'px: ' + check);
+        if (engine === 'chromium' && [1440, 390].includes(width)) {
+          await page.screenshot({ path: output + '/' + engine + '-' + width + '.png', fullPage: true });
+        }
       }
 
-      assert.equal(await page.getByRole('group', { name: 'Character animations' }).count(), 0);
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.reload();
-      await page.locator('.travellers').evaluate(img => img.decode());
-      await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)));
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.screenshot({ path: output + '/' + engine + '-motion.png', fullPage: true });
+      await page.reload();
+      await court.locator('img').evaluate(img => img.decode());
+      await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)));
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Skip to content');
       await page.keyboard.press('Enter');
       assert.equal(await page.evaluate(() => location.hash), '#main');
 
       await page.setViewportSize({ width: 390, height: 844 });
-      const demoTrigger = page.getByRole('button', { name: 'Try a sample scan' });
-      await demoTrigger.click();
+      for (const target of [court, page.getByRole('link', { name: 'Download for Firefox' }),
+        page.getByRole('link', { name: 'Download for Chrome' }), demoTrigger]) {
+        await page.keyboard.press('Tab');
+        assert(await target.evaluate(el => el === document.activeElement), 'Tab follows the cover reading order');
+      }
+      await page.keyboard.press('Enter');
       const dialog = page.getByRole('dialog', { name: 'Sample scan' });
       assert.equal(await dialog.isVisible(), true);
       const frame = dialog.frameLocator('iframe');
       await frame.getByRole('heading', { name: 'Trial of Seven Vibes' }).waitFor();
+      await frame.getByText('sample.example', { exact: true }).waitFor();
+      const beforeScan = requests.length;
       await frame.getByRole('button', { name: 'Inspect this page' }).click();
       const score = frame.getByText('71%', { exact: true });
       await score.waitFor();
       await frame.getByText('Nitpick has questions', { exact: true }).waitFor();
+      assert.deepEqual(requests.slice(beforeScan), [], 'The sample scan runs without sending any requests');
       await frame.getByRole('button', { name: 'Copy report' }).click();
       await frame.getByRole('button', { name: 'Copied' }).waitFor();
       if (engine === 'chromium') {
@@ -111,7 +116,7 @@ try {
       assert.equal(await score.isVisible(), true);
       await frame.getByText('5 design clues', { exact: true }).click();
       assert.equal(await frame.locator('#evidence li:visible').count(), 5);
-      await page.screenshot({ path: output + '/' + engine + '-sample.png' });
+      if (engine === 'chromium') await page.screenshot({ path: output + '/sample.png' });
       await mascot.focus();
       await page.keyboard.press('Escape');
       assert.equal(await dialog.isVisible(), false);
@@ -128,22 +133,27 @@ try {
         assert.equal(download.suggestedFilename(), file);
         assert.deepEqual(await readFile(await download.path()), await readFile(new URL('../out/' + file, import.meta.url)));
       }
-      await page.getByRole('button', { name: /Open the sample scan/ }).click();
+      await court.click();
       await frame.getByText('71%', { exact: true }).waitFor();
       await dialog.getByRole('button', { name: 'Close sample scan' }).click();
-      await page.getByRole('button', { name: 'Install guide' }).click();
+      await page.setViewportSize({ width: 320, height: 568 });
+      await installTrigger.click();
       await install.getByText('about:debugging').waitFor();
       await install.getByText('chrome://extensions').waitFor();
       for (const [browserName, file] of downloads) {
         const link = install.getByRole('link', { name: 'Download for ' + browserName });
         assert.equal(await link.getAttribute('href'), '/' + file);
       }
-      await page.screenshot({ path: output + '/' + engine + '-install.png' });
+      assert(await install.evaluate(el => el.scrollWidth <= el.clientWidth), 'Install guide fits a narrow phone');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await install.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+      if (engine === 'chromium') await page.screenshot({ path: output + '/install.png' });
       await install.getByRole('button', { name: 'Close install guide' }).click();
       assert.equal(await install.isVisible(), false);
+      assert.equal(await installTrigger.evaluate(el => el === document.activeElement), true);
       assert.deepEqual(errors, []);
       assert(requests.every(url => url.startsWith(base + '/')));
-      console.log(engine + ': passed six viewport layouts, keyboard, demo, clipboard, mascot, install guide, and both ZIP downloads.');
+      console.log(engine + ': passed ' + viewports.length + ' viewport layouts, keyboard, demo, clipboard, mascot, install guide, and both ZIP downloads.');
     } finally {
       await browser.close();
     }

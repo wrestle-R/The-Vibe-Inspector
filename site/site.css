@@ -124,6 +124,7 @@ body {
   padding: 10px clamp(15px, 3vw, 43px) 14px;
 }
 .hero-rig {
+  position: relative;
   --mounted-width: 82%;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -131,6 +132,14 @@ body {
   width: min(100%, 42vh, 384px);
   aspect-ratio: 275 / 380;
 }
+.travellers {
+  position: absolute;
+  width: 132%;
+  height: 100%;
+  left: -16%;
+  object-fit: contain;
+}
+.hero-motion button[aria-pressed="true"] { color: var(--accent); text-decoration: underline; text-underline-offset: 5px; }
 
 .hero-rig .duncan-rig[data-pose="mounted"] { --rig-width: var(--mounted-width); justify-self: center; }
 .hero-rig .duncan-rig:is([data-pose="jumper"], [data-pose="walker"]) { --rig-width: calc(var(--mounted-width) / 2); justify-self: center; }
@@ -200,7 +209,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .hero h1 { font-size: clamp(2.45rem, 6.25vw, 5rem); }
   .hero-art { padding-inline: 8px; }
   .hero-motion { gap: 0 1px; }
-  .hero-motion .text-button { padding-inline: 5px; }
+  .hero-motion .text-button { padding-inline: 3px; font-size: .81rem; }
 }
 @media (min-width: 641px) and (max-width: 820px) {
   .hero h1 em { white-space: nowrap; }
@@ -212,6 +221,8 @@ html:has(dialog[open]) { overflow: hidden; }
   .wordmark { font-size: 1.1rem; }
   .wordmark img { width: 30px; height: 30px; }
   .guide { font-size: .88rem; }
+  .guide span { display: none; }
+  .guide { white-space: nowrap; }
   .hero { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 28px; padding-block: 38px 30px; }
   .hero h1 { font-size: clamp(2.42rem, 9.8vw, 4.4rem); }
   .hero p { margin-block: 16px 16px; }

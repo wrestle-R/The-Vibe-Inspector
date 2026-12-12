@@ -2,25 +2,30 @@ import { placeDuncan } from './popup/companion.js';
 import { duncanModel } from './popup/rig.js';
 
 const stage = document.querySelector('.hero-rig');
-let actor = placeDuncan(duncanModel('mounted', 'gallop'), stage);
+const party = stage.querySelector('.travellers');
+const partyLabel = stage.getAttribute('aria-label');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const poses = { stroll: 'walker', jump: 'jumper', joust: 'mounted' };
+const poses = { stroll: 'walker', jump: 'jumper', gallop: 'mounted', joust: 'mounted' };
 const labels = {
   jumper: 'Sir Duncan the Critic in his standing armor.',
   walker: 'Sir Duncan the Critic in his walking stance.',
   mounted: 'Sir Duncan the Critic with his lance on Nitpick, his armored horse.',
 };
 
-for (const button of document.querySelectorAll('[data-action]')) {
+const controls = document.querySelectorAll('[data-action]');
+for (const button of controls) {
+  button.setAttribute('aria-pressed', String(button.dataset.action === 'party'));
   button.addEventListener('click', () => {
     const motion = button.dataset.action;
+    for (const item of controls) item.setAttribute('aria-pressed', String(item === button));
+    if (motion === 'party') {
+      stage.replaceChildren(party);
+      stage.setAttribute('aria-label', partyLabel);
+      return;
+    }
     const pose = poses[motion];
     const action = reducedMotion.matches ? 'idle' : motion;
-    if (actor.dataset.pose === pose) {
-      actor.removeAttribute('data-arrived');
-      actor.dataset.motion = action;
-    }
-    else actor = placeDuncan(duncanModel(pose, action), stage);
+    placeDuncan(duncanModel(pose, action), stage);
 
     stage.setAttribute('aria-label', labels[pose]);
   });

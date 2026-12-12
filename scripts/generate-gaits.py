@@ -74,12 +74,10 @@ def smooth_step(time, start, end):
     return progress * progress * (3 - 2 * progress)
 
 
-def knight_pose(x, y, feet, torso, head):
-    # The lower garment follows the belt while swinging less than the chest.
-    # Its long hem stays over the knees through crouch, stride and landing.
+def knight_pose(x, y, feet, torso, head, flutter):
     lean = radians(torso)
-    frame = {'body': (x, y, 0), 'torso': torso, 'head': head,
-             'skirt': (43 * sin(lean), 43 * (1 - cos(lean)), torso * .25)}
+    frame = {'body': (x, y, 0), 'torso': torso, 'head': head}
+    knees = []
     for (side, hip, knee, ankle, *_), (foot_x, foot_y, foot_angle) in zip(MOTION_LEGS, feet):
         target = (foot_x - x, foot_y - y)
         thigh, shin = (0, 0) if dist(ankle, target) < .001 else reach(hip, knee, ankle, target, 1)
@@ -87,6 +85,19 @@ def knight_pose(x, y, feet, torso, head):
         frame[f'{side}-shin'] = shin
         frame[f'{side}-knee'] = shin * .54
         frame[f'{side}-boot'] = foot_angle - thigh - shin
+        # Measure how far each bent knee pulls the hem forward and up.
+        dx, dy = knee[0] - hip[0], knee[1] - hip[1]
+        kx, ky = turn((dx, dy), radians(thigh))
+        knees.append((kx - dx, dy - ky))
+
+    # Ease the cloth over the leading knee without pulling the belt away from
+    # the chest. Let the free edge of the cloak follow with independent drag.
+    advance = smooth_max(knees[0][0], knees[1][0], 8) - 2
+    gather = max(0, knees[0][1], knees[1][1])
+    belt_x, belt_y = 43 * sin(lean), 43 * (1 - cos(lean))
+    frame['skirt'] = (belt_x, belt_y, torso * .38, (advance * .64 - belt_x) * .48, 1 - gather / 165)
+    frame['fold'] = (knees[1][0] - knees[0][0]) * .20 + flutter * .45
+    frame['cloak'] = (122 * sin(lean), 122 * (1 - cos(lean)), torso * .42 + flutter)
     return frame
 
 
@@ -132,9 +143,9 @@ def hip_level(leg, foot, x, flex=0):
     return foot[1] - hip[1] - sqrt(max(0, reach_squared - horizontal ** 2))
 
 
-def locomotion_pose(x, y, feet, torso, head):
+def locomotion_pose(x, y, feet, torso, head, flutter):
     y = max(y, *(hip_level(leg, foot, x) for leg, foot in zip(MOTION_LEGS, feet)))
-    return knight_pose(x, y, feet, torso, head)
+    return knight_pose(x, y, feet, torso, head, flutter)
 
 
 def walking(time):
@@ -172,18 +183,18 @@ def walking(time):
     transfer = smooth_step(phase, .43, .5)
     y = lead + (trail - lead) * transfer
     torso = 3.0 + 1.8 * cos(4 * pi * (time - .08))
-    return locomotion_pose(x, y, feet, torso, -torso * .54)
+    return locomotion_pose(x, y, feet, torso, -torso * .54, 2.8 + 1.7 * sin(4 * pi * time))
 
 
 def strolling(time):
     # A finite walk for the landing page. These are floor positions, so the
     # planted boot stays put while the character travels across the stage.
-    x = curve(time, (0, -50), (.135, -45), (.26, -32), (.47, 0),
-              (.65, 28), (.79, 43), (.91, 50), (1, 50))
+    x = curve(time, (0, -50), (.135, -46), (.26, -34), (.47, -2),
+              (.68, 31), (.81, 46), (.91, 50), (1, 50))
     feet = []
     for leg, steps in zip(MOTION_LEGS, [
-        ((.30, .47, 20), (.71, .87, 50)),
-        ((.10, .26, -15), (.51, .68, 50)),
+        ((.30, .47, 27), (.71, .87, 50)),
+        ((.10, .26, -28), (.51, .68, 50)),
     ]):
         position, lift, roll = -50, 0, 0
         for start, end, target in steps:
@@ -193,22 +204,23 @@ def strolling(time):
                 position = target
                 continue
             if time < start:
-                roll = 21 * smooth_step(time, start - .04, start)
+                roll = 14 * smooth_step(time, start - .04, start)
             elif time < end:
                 u = (time - start) / (end - start)
                 position += (target - position) * smooth_step(u, 0, 1)
-                lift = 11 * sin(pi * u) ** 1.6
-                roll = curve(u, (0, 21), (.28, 16), (.65, -2), (1, -13))
+                lift = 9 * sin(pi * u) ** 1.7
+                roll = curve(u, (0, 14), (.23, 12), (.67, -1), (1, -9))
             else:
                 position = target
-                roll = -13 * (1 - smooth_step(time, end, end + .055))
+                roll = -9 * (1 - smooth_step(time, end, end + .055))
             break
         feet.append(ankle_target(leg, position, lift, roll))
 
     weight = smooth_step(time, .03, .14) * (1 - smooth_step(time, .87, 1))
     torso = (3 + 1.2 * sin(4 * pi * time / .42)) * weight
     y = weight * (2 + 1.7 * cos(4 * pi * (time - .06) / .42))
-    return locomotion_pose(x, y, feet, torso, -torso * .55)
+    flutter = weight * (2.6 + 1.4 * sin(4 * pi * (time - .06) / .42))
+    return locomotion_pose(x, y, feet, torso, -torso * .55, flutter)
 
 
 def jumping(time):
@@ -226,13 +238,13 @@ def jumping(time):
                 + (u ** 3 - 2 * u ** 2 + u) * span * va
                 + (-2 * u ** 3 + 3 * u ** 2) * b
                 + (u ** 3 - u ** 2) * span * vb)
-    x = curve(time, (0, 0), (.18, -8), (launch, 0), (contact, 2), (.90, 0), (1, 0))
+    x = curve(time, (0, 0), (.17, -11), (launch, 0), (contact, 2), (.90, 0), (1, 0))
     if time < launch:
         drift, height = 0, 0
         # Enter the airborne arc with the upward velocity already developed
         # during push-off; do not stop at the last grounded keyframe.
-        y = (curve(time, (0, 0), (.16, 15)) if time < .16 else
-             absorb(time, .16, launch, 15, -8, 0, launch_speed))
+        y = (curve(time, (0, 0), (.16, 14)) if time < .16 else
+             absorb(time, .16, launch, 14, -8, 0, launch_speed))
     elif time <= contact:
         progress = (time - launch) / (contact - launch)
         drift = 4 * progress * (1 - progress)
@@ -243,19 +255,20 @@ def jumping(time):
         drift, height = 0, 0
         # The body keeps descending after foot contact, then the knees absorb
         # that velocity before the character rises back to standing.
-        y = (absorb(time, contact, .765, 3, 18, landing_speed, 0) if time < .765 else
-             curve(time, (.765, 18), (.86, 10), (1, 0)))
+        y = (absorb(time, contact, .78, 3, 15, landing_speed, 0) if time < .78 else
+             curve(time, (.78, 15), (.88, 7), (1, 0)))
 
-    roll = curve(time, (0, 0), (.24, 0), (launch, 18), (.38, 13), (.51, 0),
-                 (contact, 4), (.735, 0), (1, 0))
+    roll = curve(time, (0, 0), (.24, 0), (launch, 18), (.38, 15), (.51, 8),
+                 (contact, 6), (.735, 0), (1, 0))
     feet = []
     for i, leg in enumerate(MOTION_LEGS):
-        pull = curve(time, (launch, 0), (.42, -3), (.52, 0), (contact, 0))
-        lift = height + (6 + 2 * i) * drift
+        pull = curve(time, (launch, 0), (.47, -6), (.57, -3), (contact, 0))
+        lift = height + (4 + 2 * i) * drift ** 2
         feet.append(ankle_target(leg, pull + (1 - 2 * i) * drift, lift, roll))
 
-    torso = curve(time, (0, 0), (.17, 16), (launch, -2), (.46, 0), (contact, 5), (.76, 14), (1, 0))
-    return locomotion_pose(x, y, feet, torso, -torso * .58)
+    torso = curve(time, (0, 0), (.17, 10), (launch, -1), (.48, 1), (contact, 4), (.78, 9), (1, 0))
+    flutter = curve(time, (0, 0), (.17, 1.5), (.32, -.5), (.55, 2), (.70, 4), (.84, -1.2), (1, 0))
+    return locomotion_pose(x, y, feet, torso, -torso * .58, flutter)
 
 
 def galloping(time, stride_length=56, lift_scale=1):
@@ -321,7 +334,7 @@ def jousting(time):
         ),
         'rider': 4 * weight_shift - 11 * lower_lance + 4 * brake,
         'lance-arm': -39 * lower_lance + 5 * brake,
-        'lance-pauldron': -7 * lower_lance + 2 * brake,
+        'riding-cloak': -9 * drive + 3 * brake,
         'visor': 5 * lower_lance - 3 * brake,
         'muzzle': -3 * lower_lance - 3 * brake + 2 * pulse(time, .87, 1),
         'tail': -9 * drive + 5 * brake - 2 * pulse(time, .90, 1),
@@ -331,8 +344,12 @@ def jousting(time):
 
 def transform(value, strength):
     if isinstance(value, tuple):
-        x, y, angle = (component * strength for component in value)
-        return translate(x, y) + ' ' + rotate(angle)
+        x, y, angle = (component * strength for component in value[:3])
+        result = translate(x, y) + ' ' + rotate(angle)
+        if len(value) == 5:
+            skew, scale = value[3:]
+            result += f' skewX({number(skew * strength)}deg) scaleY({1 + (scale - 1) * strength:.4f})'
+        return result
     return rotate(value * strength)
 
 

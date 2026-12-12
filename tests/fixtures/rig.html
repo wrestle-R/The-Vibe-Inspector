@@ -14,6 +14,8 @@
   .art img { display: block; width: min(100%, 188px); height: auto; }
   .knight img, .knight .duncan-rig, .walker img, .walker .duncan-rig { width: min(100%, 94px); }
   .mounted img, .mounted .duncan-rig { width: min(100%, 188px); }
+  .party img { width: 100%; max-height: 430px; object-fit: contain; }
+  .party figure { align-self: end; }
   .mounted .duncan-rig[data-motion="joust"] {
     width: min(calc(100% - 35px), 188px);
     margin-inline-start: min(35px, 8vw);
@@ -29,6 +31,7 @@
 <main class="studio">
   <nav aria-label="Animation">
     <button type="button" data-demo="idle" aria-pressed="true">Still poses</button>
+    <button type="button" data-demo="party" aria-pressed="false">With Egg</button>
     <button type="button" data-demo="walk" aria-pressed="false">Walk</button>
     <button type="button" data-demo="stroll" aria-pressed="false">Walk across</button>
     <button type="button" data-demo="talk" aria-pressed="false">Talk</button>
@@ -36,6 +39,16 @@
     <button type="button" data-demo="jump" aria-pressed="false">Jump</button>
     <button type="button" data-demo="joust" aria-pressed="false">Joust</button>
   </nav>
+  <div class="row party" data-row="party" hidden>
+    <figure>
+      <div class="art"><img src="../../extension/assets/duncan-egg.webp" alt="Duncan and Egg glancing at the page"></div>
+      <figcaption>Duncan and Egg</figcaption>
+    </figure>
+    <figure>
+      <div class="art"><img src="../../site/assets/travellers.webp" alt="Duncan and Nitpick reading Egg's report"></div>
+      <figcaption>Inspecting the report</figcaption>
+    </figure>
+  </div>
   <div class="row knight" data-row="knight">
     <figure>
       <div class="art"><img src="../../artwork/references/duncan-quiet.webp" alt="Duncan standing with his arms folded"></div>
@@ -92,10 +105,11 @@
     }
     for (const row of document.querySelectorAll('[data-row]')) {
       const pose = row.dataset.row;
-      const poseForMotion = { walk: 'walker', stroll: 'walker', jump: 'jumper', gallop: 'mounted', joust: 'mounted' };
+      const poseForMotion = { party: 'party', walk: 'walker', stroll: 'walker', jump: 'jumper', gallop: 'mounted', joust: 'mounted' };
       const active = pose === (poseForMotion[motion] || 'knight');
       row.hidden = motion === 'idle' ? !['knight', 'mounted'].includes(pose) : !active;
       const rig = row.querySelector('.duncan-rig');
+      if (!rig) continue;
       rig.removeAttribute('data-arrived');
       rig.toggleAttribute('data-loop', motion !== 'stroll');
       rig.dataset.motion = active ? motion : 'idle';

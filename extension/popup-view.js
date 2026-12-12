@@ -13,19 +13,26 @@ export function mountPopup(api, syncDuncan) {
   let tab;
   let lastInspection;
   let scanning = false;
-  let portrait = { pose: 'mounted', motion: 'idle' };
+  let portrait = { pose: 'pair' };
 
   function renderPortrait() {
     if (!ui.mascot.checked) return;
     const { pose, motion } = portrait;
     const current = ui.portrait.firstElementChild;
-    if (current?.dataset.pose === pose) current.dataset.motion = motion;
+    if (pose === 'pair') {
+      const illustration = new Image();
+      illustration.src = 'assets/duncan-egg.webp';
+      illustration.alt = '';
+      ui.portrait.replaceChildren(illustration);
+    } else if (current?.dataset.pose === pose) current.dataset.motion = motion;
     else placeDuncan(duncanModel(pose, motion), ui.portrait);
   }
 
   function showDuncan(state, art) {
-    if (art === 'joust' || art === 'ready') {
-      portrait = { pose: 'mounted', motion: art === 'joust' ? 'joust' : 'idle' };
+    if (state === 'ready' || state === 'blocked') {
+      portrait = { pose: 'pair' };
+    } else if (art === 'joust') {
+      portrait = { pose: 'mounted', motion: 'joust' };
     } else if (art === 'alert') {
       portrait = { pose: 'knight', motion: 'talk' };
     } else {

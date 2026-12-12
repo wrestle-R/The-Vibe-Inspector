@@ -179,8 +179,8 @@ def verify_companion():
         return js('''
             const duncan = document.querySelector('[data-trial-duncan]');
             if (!duncan || getComputedStyle(duncan).visibility !== 'visible') return null;
-            const { x, y } = duncan.getBoundingClientRect();
-            return [x, y];
+            const { x, y, width, height } = duncan.getBoundingClientRect();
+            return [x, y, width, height];
         ''')
 
     eventually(lambda: bool(location()), True)
@@ -208,6 +208,28 @@ def verify_companion():
     eventually(location, None)
     js("document.getElementById('full').close()")
     eventually(lambda: bool(location()), True)
+
+    # Reserve just one narrow gutter. Opening and closing it should resize
+    # the companion without requiring another inspection.
+    js('''
+        document.getElementById('clear').click();
+        const panel = document.createElement('div');
+        panel.id = 'gutter-test';
+        panel.style.cssText = 'position:fixed;inset:0 58px 0 0;background:#333';
+        document.body.append(panel);
+    ''')
+    def fits_gutter():
+        rect = location()
+        return bool(rect and rect[2] < original[2] and rect[3] < original[3]
+                    and rect[0] >= js("return document.querySelector('#gutter-test').getBoundingClientRect().right"))
+
+    eventually(fits_gutter, True)
+    narrow = location()
+    js("document.querySelector('#gutter-test').style.right = '20px'")
+    eventually(location, None)
+    js("document.querySelector('#gutter-test').remove()")
+    eventually(lambda: (location() or [])[2:] == original[2:], True)
+    print(f'Duncan fit a narrow gutter, shrinking from {original[2:]} to {narrow[2:]} and growing back.', flush=True)
 
     js('''
         const frame = document.createElement('iframe');

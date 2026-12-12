@@ -13,7 +13,7 @@ In a second terminal in the same workspace:
 
 If geckodriver cannot discover Firefox, use `--firefox /path/to/firefox`. Use the optional `--upgrade-from /path/to/previous.zip` to check that the toolbar name updates and the Duncan setting survives an in-place upgrade. Pass `--check-site` after building the website to verify the landing-page Easter egg in the installed add-on. The test saves native screenshots to `artifacts/native/`.
 
-Pass `--check-companion` to verify that Duncan appears after a scan, leaves room when a panel opens, hides behind a modal, and returns when the modal closes. It also verifies that he leaves pointer input available to the page and that **Show Duncan** removes him.
+Pass `--check-companion` to verify that Duncan appears after a scan, leaves room when a panel opens, hides behind a modal, and returns when the modal closes. The check narrows the available gutter to 58 pixels and then 20 pixels, verifying that he shrinks, hides, and returns to his original size when the gutter reopens. It also verifies that he leaves pointer input available to the page and that **Show Duncan** removes him.
 
 Use `--firefox /path/to/zen-bin` to run the same toolbar checks in an isolated Zen profile. Add `--record-portraits` with `--check-companion` to sample the folded-arm verdict, joust, and speech in the toolbar popup.
 
@@ -62,6 +62,6 @@ Use the optional --archive path to compare an earlier ZIP. See the [recorded run
 
 ## Eyes and clothing
 
-`extension/costume-art.js` contains Duncan’s gorget, chainmail sleeves and hem, worn olive tabard, and braided belt. CSS mail rings live in `extension/rig.css`. The long lower garment follows the belt with a smaller rotation than the chest, covering the knees through walking and jumping. The mounted rider uses a matching collar and mail. Both the on-foot eyes and the mounted visor slit come from the original artwork in `extension/rig-art.js`.
+`extension/costume-art.js` contains Duncan’s knotted cloak, folded leather gloves, mail sleeves, slate tunic, and braided belt. CSS mail rings live in `extension/rig.css`. The lower garment gathers over the leading knee, with a separate fold following the near leg. In Gallop and Joust, the mail sleeve rotates with the arm under a knotted mantle. The cloak trails behind the rider while the lower tunic stays on the saddle. Check the shoulder when the arm is level and the saddle as Duncan rises. Check that both eyes stay inside the narrow visor slit in the popup and the enlarged site view.
 
 The shoe paths in `costume-art.js` use compact lace-up leather uppers with separate steel ankle guards. Their heel/toe contact coordinates match `MOTION_LEGS` in `scripts/generate-gaits.py` and the rendered gait checks. The folded-arm hop uses a smaller flight arc and matches vertical body velocity at push-off and landing before easing back to standing.

@@ -21,8 +21,8 @@ const feetByMotion = {
     ['right', [85, 346], 0, 1, 0, [-10, 31], [32, 31]],
   ],
   stroll: [
-    ['left', [44, 346], 0, 1, 0, [-10, 31], [32, 31], [[.30, .47, 20], [.71, .87, 50]]],
-    ['right', [85, 346], 0, 1, 0, [-10, 31], [32, 31], [[.10, .26, -15], [.51, .68, 50]]],
+    ['left', [44, 346], 0, 1, 0, [-10, 31], [32, 31], [[.30, .47, 27], [.71, .87, 50]]],
+    ['right', [85, 346], 0, 1, 0, [-10, 31], [32, 31], [[.10, .26, -28], [.51, .68, 50]]],
   ],
   gallop: [
     ['rear-far', [186, 371], .01, .20, 56],
@@ -257,8 +257,8 @@ try {
     ['walk', 'walker', ['left-knee', 'right-knee', 'left-shin', 'right-shin', 'left-boot', 'head', 'torso']],
     ['talk', 'knight', ['jaw', 'head']],
     ['jump', 'jumper', ['left-shin', 'right-shin', 'left-boot', 'right-boot', 'torso', 'head']],
-    ['gallop', 'mounted', ['fore-far-shin', 'fore-near-shin', 'rear-far-shin', 'rear-near-shin', 'fore-near-hoof', 'rider', 'visor', 'lance-arm', 'muzzle', 'tail']],
-    ['joust', 'mounted', ['fore-near-shin', 'rear-near-shin', 'rider', 'visor', 'lance-arm', 'lance-pauldron', 'muzzle', 'tail']],
+    ['gallop', 'mounted', ['fore-far-shin', 'fore-near-shin', 'rear-far-shin', 'rear-near-shin', 'fore-near-hoof', 'rider', 'visor', 'lance-arm', 'riding-cloak', 'muzzle', 'tail']],
+    ['joust', 'mounted', ['fore-near-shin', 'rear-near-shin', 'rider', 'visor', 'lance-arm', 'riding-cloak', 'muzzle', 'tail']],
   ]) {
     await page.getByRole('button', { name: new RegExp('^' + (motionLabels[motion] || motion) + '$', 'i') }).click();
     const rig = page.locator('#' + pose + ' .duncan-rig');

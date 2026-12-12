@@ -58,22 +58,13 @@ export function placeDuncan(model, target) {
   const host = document.createElement('div');
   host.setAttribute('data-trial-duncan', '');
   host.setAttribute('aria-hidden', 'true');
-  const rigWidth = 26;
-  const leftClearance = 6;
-  const rightClearance = 14;
-  const width = rigWidth + leftClearance + rightClearance;
-  const height = 87;
-  const jumpClearance = 14;
   for (const [property, value] of Object.entries({
     all: 'initial', display: 'block', position: 'fixed', left: '0px', top: '0px',
-    width: width + 'px', height: height + 'px', 'pointer-events': 'none',
+    'pointer-events': 'none', margin: '0', padding: '0', border: '0',
     'z-index': '2147483647', visibility: 'hidden', contain: 'strict',
   })) host.style.setProperty(property, value, 'important');
   const rig = renderRig();
   rig.setAttribute('data-perch', '');
-  rig.style.width = rigWidth + 'px';
-  rig.style.marginLeft = leftClearance + 'px';
-  rig.style.marginTop = jumpClearance + 'px';
   const shadow = host.attachShadow({ mode: 'closed' });
   // A constructed sheet avoids external requests and works with strict page CSP.
   const sheet = new CSSStyleSheet();
@@ -82,7 +73,7 @@ export function placeDuncan(model, target) {
   shadow.append(rig);
   document.documentElement.append(host);
 
-  const obstacle = 'a[href],button,input,select,textarea,summary,label,[role="button"],[tabindex],img,svg,video,iframe,object,embed,canvas,dialog,[role="dialog"],[contenteditable]:not([contenteditable="false"])';
+  const obstacle = 'a[href],button,input,select,textarea,summary,label,audio,[role="button"],[role="link"],[role="img"],[role="menu"],[role="toolbar"],[tabindex],img,svg,video,iframe,object,embed,canvas,dialog,[role="dialog"],[contenteditable]:not([contenteditable="false"])';
   const skip = 'script,style,template,noscript,[hidden]';
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const visualViewport = window.visualViewport;
@@ -109,7 +100,13 @@ export function placeDuncan(model, target) {
     // Limit work on long or rapidly changing pages. Hit testing also covers nodes past this cap.
     for (let i = 0, node; i < 900 && (node = walker.nextNode()); i++) {
       if (node.nodeType === Node.ELEMENT_NODE) {
-        if (!node.matches(obstacle)) continue;
+        // Background artwork, floating panels and sticky bars can occupy a
+        // margin even when they contain no text or interactive controls.
+        if (!node.matches(obstacle)) {
+          const style = getComputedStyle(node);
+          if (style.position !== 'fixed' && style.position !== 'sticky'
+            && !style.backgroundImage.includes('url(') && !node.shadowRoot) continue;
+        }
         const box = node.getBoundingClientRect();
         if (box.width && box.height && intersects(box, view)
           && node.checkVisibility({ opacityProperty: true, visibilityProperty: true })) rects.push(box);
@@ -124,10 +121,11 @@ export function placeDuncan(model, target) {
         }
       }
     }
-    return rects;
+    return rects.sort((a, b) => b.bottom - a.bottom);
   }
 
   function hasRoom(spot, rects) {
+    const { width, height } = spot;
     const box = { left: spot.x, top: spot.y, right: spot.x + width, bottom: spot.y + height };
     if (rects.some(rect => intersects(rect, box, 5))) return false;
     // Probe late-rendered content and page chrome even when the bounded walk did not reach them.
@@ -136,8 +134,9 @@ export function placeDuncan(model, target) {
         const hit = document.elementFromPoint(x, y);
         if (!hit || hit.closest(obstacle)) return false;
         for (let node = hit; node && node !== document.body; node = node.parentElement) {
-          const { position } = getComputedStyle(node);
-          if (position === 'fixed' || position === 'sticky') return false;
+          const style = getComputedStyle(node);
+          if (style.position === 'fixed' || style.position === 'sticky' || node.shadowRoot
+            || style.backgroundImage.includes('url(')) return false;
         }
         for (const child of hit.childNodes) {
           if (child.nodeType !== Node.TEXT_NODE || !child.textContent.trim()) continue;
@@ -151,23 +150,43 @@ export function placeDuncan(model, target) {
     return true;
   }
 
+  // The footprint includes the whole hop and the cloak at maximum lean.
+  // Sizes are quantized so small layout changes don't make Duncan pulse.
   function findSpot(view) {
-    const edge = 14;
+    const edge = 12;
+    const gap = 6;
     const left = view.left + edge;
-    const right = view.right - width - edge;
     const top = view.top + edge;
-    const bottom = view.bottom - height - edge;
-    if (right < left || bottom < top) return;
+    const right = view.right - edge;
+    const bottom = view.bottom - edge;
+    const maxWidth = Math.min(72, Math.floor((bottom - top) / 13), Math.floor((right - left) / 12));
     const rects = obstaclesIn(view);
-    const fits = ({ x, y }) => x >= left && x <= right && y >= top && y <= bottom;
-    if (position && fits(position) && hasRoom(position, rects)) return position;
+    const sizes = [72, 60, 50, 42, 34, 26, 20].filter(size => size <= Math.max(26, maxWidth));
+    for (const size of sizes) {
+      const width = Math.ceil(size * 180 / 137);
+      const height = Math.ceil(size * 440 / 137);
+      if (width > right - left || height > bottom - top) continue;
+      if (position?.size === size && position.x >= left && position.x + width <= right
+        && position.y >= top && position.y + height <= bottom && hasRoom(position, rects)) return position;
 
-    // Search the margins first, then the middle and intervening gaps.
-    const xs = [right, left, (left + right) / 2, (3 * left + right) / 4, (left + 3 * right) / 4];
-    const ys = [bottom, top, (top + bottom) / 2, (3 * top + bottom) / 4, (top + 3 * bottom) / 4];
-    for (const y of ys) {
-      for (const x of xs) {
-        const spot = { x, y };
+      // Sweep upward along the margins and the edges of content. Start
+      // with the lowest open slot to keep the reading area clear.
+      const columns = [right - width, left, (left + right - width) / 2];
+      for (const rect of rects) {
+        if (rect.left - gap - width >= left) columns.push(rect.left - gap - width);
+        if (rect.right + gap + width <= right) columns.push(rect.right + gap);
+      }
+      const candidates = [...new Set(columns.filter(x => x >= left && x + width <= right))];
+      candidates.sort((a, b) => Math.min(a - left, right - width - a) - Math.min(b - left, right - width - b));
+      for (const x of candidates.slice(0, 48)) {
+        let y = bottom - height;
+        for (const rect of rects) {
+          if (rect.bottom + gap <= y || y < top) break;
+          if (rect.right <= x - gap || rect.left >= x + width + gap) continue;
+          if (rect.top - gap < y + height) y = rect.top - gap - height;
+        }
+        if (y < top) continue;
+        const spot = { x, y, width, height, size };
         if (hasRoom(spot, rects)) return spot;
       }
     }
@@ -183,20 +202,30 @@ export function placeDuncan(model, target) {
     const modal = document.querySelector(':modal, [aria-modal="true"]');
     const covered = document.hidden || document.fullscreenElement
       || modal?.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-    const next = covered ? null : findSpot({
+    const view = {
       left, top, right: left + (visualViewport?.width ?? document.documentElement.clientWidth),
       bottom: top + (visualViewport?.height ?? document.documentElement.clientHeight),
-    });
+    };
+    const next = covered ? null : findSpot(view);
     if (!next) {
       rig.dataset.motion = 'idle';
       host.style.setProperty('visibility', 'hidden', 'important');
       return;
     }
-    const moved = position && position !== next;
+    const moved = position && (position.x !== next.x || position.y !== next.y);
+    if (position?.size !== next.size) {
+      host.style.setProperty('width', next.width + 'px', 'important');
+      host.style.setProperty('height', next.height + 'px', 'important');
+      rig.style.width = next.size + 'px';
+      rig.style.marginLeft = (next.width - next.size) / 2 + 'px';
+      rig.style.marginTop = next.size * 56 / 137 + 'px';
+    }
     if (position !== next) {
       host.style.setProperty('left', next.x + 'px', 'important');
       host.style.setProperty('top', next.y + 'px', 'important');
     }
+    const faceLeft = next.x + next.width / 2 > (view.left + view.right) / 2;
+    rig.style.transform = faceLeft ? 'scaleX(-1)' : 'none';
     position = next;
     if (host.style.visibility !== 'visible') host.style.setProperty('visibility', 'visible', 'important');
     if (moved && !reduceMotion.matches) rig.dataset.motion = 'jump';

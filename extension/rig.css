@@ -55,8 +55,12 @@
 .duncan-rig [data-part="right-boot"] { --pivot: 86px 318px; }
 .duncan-rig [data-part="rider"] { --pivot: 149px 178px; }
 .duncan-rig [data-part="visor"] { --pivot: 164px 116px; }
+/* Give the eyes an extra pixel of contrast in the small toolbar portrait. */
+@container (max-width: 85px) {
+  .duncan-rig [data-part="visor-eyes"] { transform-origin: 169px 89px; scale: 1 1.42; }
+}
 .duncan-rig [data-part="lance-arm"] { --pivot: 132px 122px; }
-.duncan-rig [data-part="lance-pauldron"] { --pivot: 134px 123px; }
+.duncan-rig [data-part="riding-cloak"] { --pivot: 185px 120px; }
 .duncan-rig [data-part="tail"] { --pivot: 230px 211px; }
 .duncan-rig [data-part="muzzle"] { --pivot: 99px 227px; }
 .duncan-rig [data-part="fore-near-thigh"] { --pivot: 73px 258px; }
@@ -122,15 +126,15 @@
 .duncan-rig[data-motion="stroll"] { --cycle: 2.05s; }
 .duncan-rig[data-arrived] .rig-body { transform: translateX(50px); }
 .duncan-rig [data-part="far-step"] {
-  transform: translateX(-20px);
+  transform: translateX(-18px);
   filter: brightness(.86);
 }
-.duncan-rig [data-part="near-step"] { transform: translateX(21px); }
-.duncan-rig[data-pose="jumper"] [data-part="far-step"] { transform: translateX(-10px); }
-.duncan-rig[data-pose="jumper"] [data-part="near-step"] { transform: translateX(10px); }
+.duncan-rig [data-part="near-step"] { transform: translateX(18px); }
+.duncan-rig:is([data-motion="stroll"], [data-pose="walker"][data-motion="idle"]) [data-part="far-step"] { transform: translateX(-10px); }
+.duncan-rig:is([data-motion="stroll"], [data-pose="walker"][data-motion="idle"]) [data-part="near-step"] { transform: translateX(10px); }
+.duncan-rig[data-pose="jumper"] [data-part="far-step"] { transform: translateX(-4px); }
+.duncan-rig[data-pose="jumper"] [data-part="near-step"] { transform: translateX(4px); }
 .duncan-rig [data-part="far-arm"] { filter: brightness(.86); }
-.duncan-rig [data-part$="-sleeve"] { background: #29201c; }
-.duncan-rig [data-part$="-sleeve-fill"] { background: #777069; }
 .duncan-rig:is([data-pose="walker"], [data-pose="jumper"], [data-pose="guard"]) [data-part="left-boot"] { --pivot: 44px 346px; }
 .duncan-rig:is([data-pose="walker"], [data-pose="jumper"], [data-pose="guard"]) [data-part="right-boot"] { --pivot: 85px 346px; }
 .duncan-rig[data-pose="knight"] :is([data-part="left-cuff"], [data-part="left-boot"]) > .rig-paint {
@@ -155,7 +159,7 @@
 .duncan-rig [data-part="right-knee"] { --knee-x: 79px; --knee-y: 254px; }
 
 /* A longer cycle leaves room for a countermovement, takeoff and landing. */
-.duncan-rig[data-motion="jump"] { --cycle: 1.12s; }
+.duncan-rig[data-motion="jump"] { --cycle: .88s; }
 .duncan-rig[data-perch][data-motion="jump"] { --cycle: .84s; }
 
 /* The mouth opens below the original lip. The chin follows on stressed syllables. */
@@ -237,16 +241,13 @@
   77% { transform: rotate(5deg); }
 }
 
-/* The pauldron overlaps the upper arm as the lance lowers. */
 .duncan-rig[data-motion="joust"] { --cycle: 1.72s; }
-.duncan-rig[data-motion="joust"] [data-part="lance-arm"]::before {
-  content: "";
-  left: 126px;
-  top: 114px;
-  width: 20px;
-  height: 19px;
-  border-radius: 48%;
-  background: #534b43;
+.duncan-rig[data-motion="gallop"] [data-part="riding-cloak"] { animation-name: gallop-cloak; }
+@keyframes gallop-cloak {
+  0%, 100% { transform: rotate(0); }
+  33% { transform: rotate(-5deg); }
+  65% { transform: rotate(-1deg); }
+  82% { transform: rotate(-4deg); }
 }
 
 .duncan-rig[data-motion="joust"] [data-part="fore-near-shin"] {
@@ -277,12 +278,6 @@
 .duncan-rig [data-part="shield-forearm"] { --pivot: 22px 134px; }
 .duncan-rig [data-part="near-hand"] { --pivot: 31px 159px; }
 .duncan-rig [data-part="far-hand"] { --pivot: 123px 161px; }
-.duncan-rig [data-part="folded-gloves"] {
-  clip-path: path("M31 124Q33 117 42 115Q49 114 56 120L66 129L59 133L53 135L44 139L38 138L35 135Q31 133 32 129ZM92 121Q102 122 105 133L104 137L94 137Q96 130 92 126Z");
-}
-.duncan-rig [data-part="lance-glove"] {
-  clip-path: path("M92 78H126V113H92Z");
-}
 /* Hands emerge from behind the existing cuff rim instead of painting over it. */
 .duncan-rig :is([data-part="near-hand"], [data-part="far-hand"]) { z-index: -1; }
 .duncan-rig [data-part="shield"] { --pivot: 31px 159px; }
@@ -306,8 +301,7 @@
   }
 }
 
-/* Woven mail rings stay inside the sleeves and hem; all clothing moves with
-   the folded-arm torso rather than introducing separate arm joints. */
+/* Mail follows the sleeve or hem that contains it. */
 .duncan-rig :is([data-part="mail"], [data-part="lance-mail"], [data-part="mail-hem"]) {
   background-image: radial-gradient(ellipse 1.65px 1.2px at 2px 1.4px, transparent 40%, #a5aa9e 48%, #a5aa9e 62%, transparent 74%),
     radial-gradient(ellipse 1.65px 1.2px at 2px 1.4px, transparent 40%, #a5aa9e 48%, #a5aa9e 62%, transparent 74%);
@@ -316,19 +310,26 @@
   opacity: .43;
 }
 .duncan-rig [data-part="mail"] {
-  clip-path: path("M27 92L36 91L33 112L26 131L19 138L19 118Q20 100 27 92ZM95 94L101 98L109 121L102 123L94 105ZM33 135L40 135L47 140L48 151Q41 156 36 151L32 143ZM109 134L113 134L118 147Q119 153 113 154L109 152Z");
+  clip-path: path("M23 141Q27 133 37 132L48 149Q26 161 23 149ZM105 130Q117 129 116 149Q114 157 97 152Z");
 }
 .duncan-rig [data-part="lance-mail"] {
-  clip-path: path("M127 119Q134 118 141 125L142 129Q136 136 130 133L123 128Z");
+  clip-path: path("M115 114Q122 111 123 106L136 118L131 129L126 128Z");
 }
-.duncan-rig [data-part="rider-costume"] {
-  clip-path: path(evenodd, "M125 113H212V194H125ZM162 126L199 125L222 134L243 150L238 199L216 229L177 250L164 239L146 209L145 166L152 138Z");
+/* The traced saddle and arm each include flecks of the old shoulder.
+   Trim the source groups so the sleeve can span the joint. */
+.duncan-rig [data-part="saddle-art"] { clip-path: inset(151px 0 0); }
+.duncan-rig [data-part="arm-art"] { clip-path: inset(0 0 264px); }
+.duncan-rig [data-part="riding-shield"] {
+  clip-path: path("M166 136Q202 126 232 151Q231 205 178 242Q150 215 159 163Q161 145 166 136Z");
+  background: #29211e;
 }
 
 .duncan-rig [data-part="upper-clothes"] { clip-path: inset(0 0 201px); }
 .duncan-rig [data-part="skirt"] { --pivot: 64px 171px; }
+.duncan-rig [data-part="fold"] { --pivot: 50px 174px; }
 .duncan-rig [data-part="mail-hem"] {
-  clip-path: path("M68 286L80 309L59 309ZM25 302Q45 313 68 311Q91 313 108 306L107 309Q88 315 68 313Q43 315 24 304Z");
+  clip-path: path("M20 287Q40 283 59 289Q101 287 115 284L116 288Q98 294 74 293Q38 288 20 291Z");
 }
+.duncan-rig [data-part="cloak"] { --pivot: 64px 92px; }
 /* The long mail and cloth replace exposed knee armor in this outfit. */
 .duncan-rig:is([data-pose="knight"], [data-pose="walker"], [data-pose="jumper"]) [data-part$="-knee"] { visibility: hidden; }

@@ -8,22 +8,24 @@ const legs = [
 
 // Keep the original crossed arms and hands together with the torso. Only the
 // head and lower body articulate during standing, walking and jumping.
-const foldedBody = ['torso', [['upper-clothes'], ['mail'], ['folded-gloves'], ['head', [['jaw']]]]];
+const foldedBody = ['torso', [['upper-clothes'], ['mail'], ['folded-gloves'], ['head', [['fringe'], ['jaw']]]]];
 const movingLeg = side => [
   side + '-thigh', [
     [side + '-shin', [[side + '-cuff'], [side + '-boot']]],
     [side + '-knee'],
   ],
 ];
+const garment = ['skirt', [['mail-hem'], ['fold']]];
 const locomotion = [
+  ['cloak'],
   ['far-step', [movingLeg('right')]],
   ['near-step', [movingLeg('left')]],
-  ['skirt', [['mail-hem']]],
+  garment,
   foldedBody,
 ];
 
 const layout = {
-  knight: [...legs, ['skirt', [['mail-hem']]], foldedBody],
+  knight: [['cloak'], ...legs, garment, foldedBody],
   jumper: locomotion,
   walker: locomotion,
   mounted: [
@@ -32,28 +34,64 @@ const layout = {
     ['rear-far-thigh', [['rear-far-shin', [['rear-far-hoof']]]]],
     ['fore-near-thigh', [['fore-near-shin', [['fore-near-hoof']]]]],
     ['rear-near-thigh', [['rear-near-shin', [['rear-near-hoof']]]]],
-    ['saddle'],
+    ['saddle', [['saddle-art']]],
     ['muzzle', [['nitpick-eyes']]],
-    ['rider', [['rider-costume'], ['visor', [['visor-eyes']]], ['lance-arm', [['lance-glove']]], ['lance-pauldron', [['lance-mail']]]]],
+    ['riding-skirt'],
+    ['rider', [
+      ['riding-cloak'],
+      ['rider-costume'],
+      ['lance-arm', [['arm-art'], ['riding-sleeve', [['lance-mail']]]]],
+      ['riding-mantle'],
+      ['visor', [['visor-eyes']]],
+      ['riding-shield'],
+    ]],
   ],
 };
 
 // Recolor only the existing hands; the face, neck and armor keep their colors.
 function leatherPaint(paths) {
-  return paths.flatMap(([color, path]) => {
+  return paths.map(([color, path]) => {
     const [r, g, b] = color.slice(1).match(/../g).map(value => parseInt(value, 16));
-    if (r < 180 || g < 140 || r - g < 14 || g - b < 10) return [[color, path]];
-    return [[r > 225 ? '#9b7655' : '#654b37', path]];
+    if (r < 180 || g < 140 || r - g < 14 || g - b < 10) return [color, path];
+    return [r > 225 ? '#9b7655' : '#654b37', path];
   });
 }
 
-const knightArt = { ...rigArt.knight, ...shoeArt, torso: [], 'upper-clothes': costumeArt.torso, skirt: costumeArt.skirt, 'mail-hem': [], mail: [], 'folded-gloves': leatherPaint(rigArt.knight.torso) };
+const knightArt = {
+  ...rigArt.knight,
+  ...shoeArt,
+  torso: [],
+  'upper-clothes': costumeArt.torso,
+  skirt: costumeArt.skirt,
+  fold: costumeArt.fold,
+  cloak: costumeArt.cloak,
+  fringe: costumeArt.fringe,
+  'mail-hem': [],
+  mail: [],
+  'folded-gloves': costumeArt['folded-gloves'],
+};
 const movingArt = {
   ...knightArt,
   'far-step': [],
   'near-step': [],
 };
-const mountedArt = { ...rigArt.mounted, 'rider-costume': costumeArt['rider-costume'], 'lance-pauldron': costumeArt['lance-pauldron'], 'lance-mail': [], 'lance-glove': leatherPaint(rigArt.mounted['lance-arm']) };
+const mountedArt = {
+  ...rigArt.mounted,
+  saddle: [],
+  'saddle-art': rigArt.mounted.saddle,
+  rider: [],
+  visor: costumeArt.visor,
+  'visor-eyes': costumeArt['visor-eyes'],
+  'lance-arm': [],
+  'riding-skirt': costumeArt['riding-skirt'],
+  'riding-cloak': costumeArt['riding-cloak'],
+  'rider-costume': costumeArt['rider-costume'],
+  'riding-mantle': costumeArt['riding-mantle'],
+  'riding-sleeve': costumeArt['riding-sleeve'],
+  'lance-mail': [],
+  'arm-art': leatherPaint(rigArt.mounted['lance-arm']),
+  'riding-shield': rigArt.shield['shield-art'],
+};
 
 export function duncanModel(pose, motion = 'idle') {
   const art = pose === 'mounted' ? mountedArt

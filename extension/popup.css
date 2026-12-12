@@ -130,6 +130,18 @@ body[data-state="result"] #message { font-style: italic; }
   overflow: clip;
   overflow-clip-margin: 6px;
 }
+.field:has(.portrait img) {
+  overflow: hidden;
+  background: linear-gradient(110deg, var(--surface), var(--ground));
+}
+body[data-mascot="on"] .field:has(.portrait img) {
+  grid-template-columns: minmax(0, 1fr) 86px;
+}
+.portrait:has(img) {
+  align-self: end;
+  margin: -2px -6px -8px 0;
+}
+.portrait img { display: block; width: 84px; height: auto; transform: scaleX(-1); }
 .portrait .duncan-rig { --rig-width: 51px; }
 .portrait .duncan-rig:is([data-pose="knight"], [data-pose="walker"]) { --rig-width: 25px; }
 body[data-state="result"] .portrait .duncan-rig[data-pose="mounted"] {

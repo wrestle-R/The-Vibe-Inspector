@@ -84,6 +84,7 @@ try {
   await open('loud');
   await popup.getByRole('heading', { name: 'Trial of Seven Vibes' }).waitFor();
   await popup.getByRole('button', { name: 'Inspect this page' }).waitFor();
+  await popup.locator('#portrait img').evaluate(image => image.decode());
   await screenshot('ready');
   await popup.locator('#about summary').click();
   await popup.getByText('How Duncan decides').waitFor();
@@ -95,6 +96,7 @@ try {
   await popup.getByRole('button', { name: 'Inspect this page' }).click();
   await popup.getByRole('button', { name: 'Inspect again' }).waitFor();
   await verify('#points', '100');
+  assert.equal(await popup.locator('#portrait img').count(), 0);
   await verify('.score-number', '100%');
   await verify('#verdict', 'Nitpick has questions');
   const compactBounds = await popup.locator('body').boundingBox();

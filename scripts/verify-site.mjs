@@ -43,19 +43,19 @@ try {
       assert.match(await page.title(), /^Trial of Seven Vibes/);
       await page.getByText('Sir Duncan the Critic looks for design clichés', { exact: false }).waitFor();
       await page.getByRole('heading', { name: 'I sent a knight. He has notes.' }).waitFor();
-      await page.locator('.hero-rig .rig-paint').first().waitFor();
+      await page.locator('.hero-rig .travellers').evaluate(image => image.decode());
 
       for (const [width, height] of viewports) {
         await page.setViewportSize({ width, height });
         const layout = await page.evaluate(() => {
-          const hero = document.querySelector('.hero-rig .duncan-rig');
+          const hero = document.querySelector('.hero-rig .travellers');
           const action = document.querySelector('.hero-actions a').getBoundingClientRect();
           const headline = document.querySelector('.hero h1 em').getBoundingClientRect();
           const art = hero.parentElement.getBoundingClientRect();
           return {
             separated: headline.right <= art.left || headline.bottom <= art.top,
             overflow: document.documentElement.scrollWidth > innerWidth,
-            art: hero.getBoundingClientRect().width > 0 && !!hero.querySelector('.rig-paint'),
+            art: hero.getBoundingClientRect().width > 0 && hero.naturalWidth > 0,
             actionVisible: action.top >= 0 && action.bottom <= innerHeight,
             motion: hero.getAnimations({ subtree: true }).length,
           };
@@ -67,6 +67,7 @@ try {
       // Test the flight pose too. Transformed parts have larger unscaled layout bounds.
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.reload();
+      await page.getByRole('button', { name: 'Gallop' }).click();
       const gallop = page.locator('.hero-rig .duncan-rig[data-motion="gallop"]');
       await gallop.evaluate(rig => {
         const motions = rig.getAnimations({ subtree: true });
@@ -86,6 +87,9 @@ try {
       }
       await page.emulateMedia({ reducedMotion: 'reduce' });
 
+      await page.getByRole('button', { name: 'Together' }).click();
+      await page.locator('.travellers').waitFor();
+      await page.reload();
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Skip to content');
       await page.keyboard.press('Enter');

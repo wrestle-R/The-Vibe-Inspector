@@ -120,7 +120,7 @@ function SampleDialog() {
       <iframe
         ref={iframe}
         title="Trial of Seven Vibes sample popup"
-        src={sitePath('popup/popup.html')}
+        src={sitePath('popup/')}
         loading="lazy"
         allow="clipboard-write"
         onLoad={fitOnLoad}

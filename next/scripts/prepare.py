@@ -25,7 +25,7 @@ with TemporaryDirectory(dir=website) as temporary:
     entry = 'src="popup.js"'
     if markup.count(entry) != 1:
         raise ValueError('Expected one Firefox popup entry point to replace for the website demo')
-    (popup / 'popup.html').write_text(markup.replace(entry, 'src="sample.js"'), encoding='utf-8')
+    (popup / 'index.html').write_text(markup.replace(entry, 'src="sample.js"'), encoding='utf-8')
     if (public / 'popup').exists():
         rmtree(public / 'popup')
     popup.rename(public / 'popup')

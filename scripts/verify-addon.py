@@ -377,15 +377,21 @@ try:
     close_toolbar_popup()
     print('The layout-only control was dismissed.', flush=True)
     if options.check_site:
-        open_toolbar_popup(base + '/next/out/')
-        eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
-        click('#inspect')
-        eventually(lambda: popup("return document.querySelector('#verdict').textContent"), 'Russel doesnt vibecode')
-        assert popup("return document.querySelector('#message').textContent") == '"Please dont doubt the Goats ability. Nitpick has declined to testify."'
-        assert popup("return document.querySelector('.score-number').textContent").endswith('%')
-        capture('easter-egg')
-        print('The installed add-on found the landing-page Easter egg.', flush=True)
-        close_toolbar_popup()
+        site_handler = functools.partial(SimpleHTTPRequestHandler, directory=root / 'next' / 'out')
+        with ThreadingHTTPServer(('127.0.0.1', 0), site_handler) as site_server:
+            Thread(target=site_server.serve_forever, daemon=True).start()
+            try:
+                open_toolbar_popup(f'http://127.0.0.1:{site_server.server_port}/')
+                eventually(lambda: popup('return document.body?.dataset.state'), 'ready')
+                click('#inspect')
+                eventually(lambda: popup("return document.querySelector('#verdict').textContent"), 'Russel doesnt vibecode')
+                assert popup("return document.querySelector('#message').textContent") == '"Please dont doubt the Goats ability. Nitpick has declined to testify."'
+                assert popup("return document.querySelector('.score-number').textContent").endswith('%')
+                capture('easter-egg')
+                print('The installed add-on found the landing-page Easter egg.', flush=True)
+                close_toolbar_popup()
+            finally:
+                site_server.shutdown()
     if options.check_companion:
         verify_companion()
 finally:

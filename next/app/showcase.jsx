@@ -54,21 +54,24 @@ function SampleDialog() {
       if (event.key === 'Escape' && !event.defaultPrevented) frame.closest('dialog').close();
     }
 
-    popup.addEventListener('keydown', closeOnEscape);
-    cleanup.current = () => popup.removeEventListener('keydown', closeOnEscape);
+    popup.defaultView.addEventListener('keydown', closeOnEscape);
+    cleanup.current = () => popup.defaultView?.removeEventListener('keydown', closeOnEscape);
   }
 
   return (
     <dialog id="demo" aria-labelledby="demo-title">
       <DialogHeading id="demo-title" title="Sample scan" closeLabel="Close sample scan" />
-      <iframe
-        ref={iframe}
-        title="Trial of Seven Vibes sample popup"
-        src={sitePath('popup/')}
-        loading="lazy"
-        allow="clipboard-write"
-        onLoad={fitOnLoad}
-      />
+      <div className="sample-body">
+        <div className="sample-stage" />
+        <iframe
+          ref={iframe}
+          title="Trial of Seven Vibes sample popup"
+          src={sitePath('popup/')}
+          loading="lazy"
+          allow="clipboard-write"
+          onLoad={fitOnLoad}
+        />
+      </div>
     </dialog>
   );
 }
@@ -78,6 +81,7 @@ export function ShowcaseDialogs() {
     <>
       <dialog id="install" aria-labelledby="install-title">
         <DialogHeading id="install-title" title="Install on desktop" closeLabel="Close install guide" />
+        <p>Allow site access so Duncan can appear on websites. Reload any tabs you already had open. He only scans when you choose <strong>Inspect this page</strong>.</p>
         <section>
           <h3>Firefox</h3>
           <p>Open <code>about:debugging</code>, select <strong>This Firefox</strong>, then <strong>Load Temporary Add-on</strong>. Choose the ZIP file. It stays installed until Firefox restarts.</p>

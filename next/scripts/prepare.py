@@ -1,6 +1,6 @@
 """Stage the sample popup and unsigned add-on download for Next.js."""
 from pathlib import Path
-from shutil import copy2, copytree, rmtree
+from shutil import copy2, copytree, ignore_patterns, rmtree
 from subprocess import check_output
 from sys import executable
 from tempfile import TemporaryDirectory
@@ -22,10 +22,10 @@ with TemporaryDirectory(dir=website) as temporary:
     popup = Path(temporary) / 'popup'
     popup.mkdir()
     for name in ('popup-view.js', 'popup.css', 'inspection.js', 'verdict.js', 'roasts.js',
-                 'collect.js', 'rig.js', 'rig.css', 'rig-gaits.css', 'rig-jump.css',
+                 'collect.js', 'rig.js', 'rig.css', 'companion.css', 'rig-jump.css',
                  'rig-art.js', 'costume-art.js', 'companion.js'):
         copy2(extension / name, popup / name)
-    copytree(extension / 'assets', popup / 'assets')
+    copytree(extension / 'assets', popup / 'assets', ignore=ignore_patterns('duncan-egg.webp'))
     copy2(website / 'scripts' / 'sample.js', popup / 'sample.js')
 
     markup = (extension / 'popup.html').read_text(encoding='utf-8')

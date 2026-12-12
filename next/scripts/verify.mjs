@@ -9,7 +9,7 @@ const playwright = require(process.env.VIBE_PLAYWRIGHT_MODULE || 'playwright');
 const dist = fileURLToPath(new URL('../out', import.meta.url));
 const output = process.argv[2] || fileURLToPath(new URL('../../artifacts/site', import.meta.url));
 const engineNames = process.argv.slice(3);
-const viewports = [[1440, 900], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [701, 900], [641, 900], [390, 844], [320, 568]];
+const viewports = [[1440, 900], [1366, 768], [1280, 720], [1201, 800], [1024, 768], [861, 680], [768, 1024], [701, 900], [641, 900], [390, 844], [320, 568]];
 const downloads = [
   ['Firefox', 'trial-of-seven-vibes.zip'],
   ['Chrome', 'trial-of-seven-vibes-chrome.zip'],
@@ -34,6 +34,7 @@ try {
         // Headless Chromium denies clipboard writes until the origin is granted access.
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
       }
+      page.setDefaultTimeout(6500);
       const errors = [];
       const requests = [];
       page.on('pageerror', error => errors.push(error.message));
@@ -63,7 +64,10 @@ try {
           const art = box('main img');
           const [firefox, chrome] = [...document.querySelectorAll('main a[download]')].map(link => link.getBoundingClientRect());
           return {
-            separated: box('main p').bottom <= art.top && art.bottom <= firefox.top,
+            separated: innerWidth <= 860
+              ? box('main p').bottom <= art.top && art.bottom <= firefox.top
+              : chrome.right < art.left && box('main p').right < art.left + art.width * .08
+                && box('h1').bottom < box('main p').top && box('main p').bottom < firefox.top,
             fits: document.documentElement.scrollWidth <= innerWidth,
             visible: art.width > 0 && art.height > 0 && firefox.top > 0 && chrome.bottom <= innerHeight,
             downloads: firefox.top === chrome.top && firefox.right < chrome.left && firefox.height >= 44,
@@ -98,6 +102,9 @@ try {
       const frame = dialog.frameLocator('iframe');
       await frame.getByRole('heading', { name: 'Trial of Seven Vibes' }).waitFor();
       await frame.getByText('sample.example', { exact: true }).waitFor();
+      const knight = dialog.locator('.preview-knight');
+      await knight.waitFor();
+      await knight.getByText(/at your service/).waitFor();
       const beforeScan = requests.length;
       await frame.getByRole('button', { name: 'Inspect this page' }).click();
       const score = frame.getByText('71%', { exact: true });
@@ -111,12 +118,45 @@ try {
         assert.match(clipboard, /sample\.example\nNitpick has questions \(71\/100/);
       }
       const mascot = frame.getByRole('switch', { name: 'Show Duncan' });
+      const bubbles = frame.getByRole('switch', { name: 'Speech bubbles' });
+      await knight.getByText(/71%/).waitFor();
+      await bubbles.uncheck();
+      await knight.locator('.speech').waitFor({ state: 'hidden' });
       await mascot.uncheck();
-      assert.equal(await frame.locator('#portrait').isVisible(), false);
+      await knight.waitFor({ state: 'detached' });
+      assert(await bubbles.isDisabled());
+      await mascot.check();
+      await knight.waitFor();
+      assert(!await bubbles.isChecked());
+      await bubbles.check();
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await knight.click();
+      await knight.getByText('Missed me!').waitFor();
+      await knight.locator('[data-motion=block]').waitFor();
+      const shield = knight.locator('[data-part="shield-art"]');
+      await shield.waitFor();
+      assert(await shield.evaluate(el => el.clientWidth >= 234), 'The shield drawing fits inside its own frame');
+      if (engine === 'chromium') {
+        await page.waitForTimeout(250);
+        await page.screenshot({ path: output + '/shield.png' });
+      }
+      await knight.locator('[data-motion=idle]').waitFor();
+      assert.equal(await shield.isVisible(), false);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await knight.locator('button').press('Enter');
+      await knight.getByText('That’s what the shield is for.').waitFor();
+      await shield.waitFor();
+      assert.equal(await shield.evaluate(el => el.getAnimations().length), 0);
+      await knight.locator('[data-motion=idle]').waitFor();
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      assert.deepEqual(requests.slice(beforeScan), [], 'Tapping and toggling Duncan stays local');
       assert.equal(await score.isVisible(), true);
       await frame.getByText('5 design clues', { exact: true }).click();
       assert.equal(await frame.locator('#evidence li:visible').count(), 5);
-      if (engine === 'chromium') await page.screenshot({ path: output + '/sample.png' });
+      await frame.locator('#about summary').click();
+      assert.equal(await frame.locator('#clues').getAttribute('open'), null);
+      await page.keyboard.press('Escape');
+      assert(await dialog.isVisible());
       await mascot.focus();
       await page.keyboard.press('Escape');
       assert.equal(await dialog.isVisible(), false);
@@ -135,6 +175,9 @@ try {
       }
       await court.click();
       await frame.getByText('71%', { exact: true }).waitFor();
+      await frame.getByRole('button', { name: 'Inspect again' }).click();
+      await frame.getByText('71%', { exact: true }).waitFor();
+      if (engine === 'chromium') await page.screenshot({ path: output + '/sample.png' });
       await dialog.getByRole('button', { name: 'Close sample scan' }).click();
       await page.setViewportSize({ width: 320, height: 568 });
       await installTrigger.click();
